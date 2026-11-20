@@ -12,7 +12,9 @@ import {
   isSafeUrl,
   openSmartSlideLink,
   buildLinkTooltip,
+  buildLinksWindowItemDataTest,
   buildMoreLinksText,
+  getLinksWindowPosition,
   buildTooltipUrl,
   extractSmartSlideLinks,
   splitToolbarLinks,
@@ -146,11 +148,11 @@ describe('splitToolbarLinks', () => {
   const textLength = (links: { url: string, label: string }[]) => links
     .reduce((total, l) => total + Array.from(buildToolbarButtonLabel(l)).length, 0);
 
-  it(`puts at most ${MAX_TOOLBAR_LINKS} links on the toolbar and the rest in the menu, in order`, () => {
+  it(`puts at most ${MAX_TOOLBAR_LINKS} links on the toolbar and the rest in the overflow, in order`, () => {
     const links = ['A', 'B', 'C', 'D'].map((label) => link(label));
     expect(splitToolbarLinks(links)).toEqual({
       toolbar: links.slice(0, MAX_TOOLBAR_LINKS),
-      menu: links.slice(MAX_TOOLBAR_LINKS),
+      overflow: links.slice(MAX_TOOLBAR_LINKS),
     });
   });
 
@@ -159,33 +161,32 @@ describe('splitToolbarLinks', () => {
       link('Course materials and readings', 'course.example'),
       link('Submit your assignment', 'forms.example'),
     ];
-    const { toolbar, menu } = splitToolbarLinks(links);
+    const { toolbar, overflow } = splitToolbarLinks(links);
     expect(toolbar).toEqual([links[0]]);
-    expect(menu).toEqual([links[1]]);
+    expect(overflow).toEqual([links[1]]);
     expect(textLength(toolbar)).toBeLessThanOrEqual(MAX_TOOLBAR_TEXT_LENGTH);
   });
 
   it('always shows the first link on the toolbar, whatever its length', () => {
     const links = [link('x'.repeat(40), `${'h'.repeat(40)}.example`)];
-    expect(splitToolbarLinks(links)).toEqual({ toolbar: links, menu: [] });
+    expect(splitToolbarLinks(links)).toEqual({ toolbar: links, overflow: [] });
   });
 
-  it('keeps the slide order: once a link goes to the menu, the following ones do too', () => {
+  it('keeps the slide order: once a link goes to the overflow, the following ones do too', () => {
     const links = [link('x'.repeat(40)), link('y'.repeat(40)), link('S')];
-    expect(splitToolbarLinks(links)).toEqual({ toolbar: [links[0]], menu: [links[1], links[2]] });
+    expect(splitToolbarLinks(links))
+      .toEqual({ toolbar: [links[0]], overflow: [links[1], links[2]] });
   });
 
   it('returns two empty lists when there are no links', () => {
-    expect(splitToolbarLinks([])).toEqual({ toolbar: [], menu: [] });
+    expect(splitToolbarLinks([])).toEqual({ toolbar: [], overflow: [] });
   });
 });
 
 describe('buildMoreLinksText', () => {
   it('says where the other links are, in English, until the locale messages load', () => {
-    expect(buildMoreLinksText(1, null))
-      .toBe('1 more link is in the presentation options menu, at the top right of the slide');
-    expect(buildMoreLinksText(8, null))
-      .toBe('8 more links are in the presentation options menu, at the top right of the slide');
+    expect(buildMoreLinksText(1, null)).toBe('Show 1 more link');
+    expect(buildMoreLinksText(8, null)).toBe('Show 8 more links');
   });
 
   it('uses the plural form of the locale', () => {
@@ -193,10 +194,8 @@ describe('buildMoreLinksText', () => {
     const portuguese = createIntl({ locale: 'pt-BR', messages: messages('pt-BR') });
     expect(buildMoreLinksText(1, english)).toBe(buildMoreLinksText(1, null));
     expect(buildMoreLinksText(8, english)).toBe(buildMoreLinksText(8, null));
-    expect(buildMoreLinksText(1, portuguese))
-      .toBe('Mais 1 link está no menu de opções da apresentação, no canto superior direito do slide');
-    expect(buildMoreLinksText(8, portuguese))
-      .toBe('Mais 8 links estão no menu de opções da apresentação, no canto superior direito do slide');
+    expect(buildMoreLinksText(1, portuguese)).toBe('Mostrar mais 1 link');
+    expect(buildMoreLinksText(8, portuguese)).toBe('Mostrar mais 8 links');
   });
 });
 
@@ -257,5 +256,32 @@ describe('buildLinkTooltip', () => {
     buildLinkTooltip(link, null);
     openSmartSlideLink(link);
     expect(windowOpen).toHaveBeenCalledWith('https://example.com/docs', '_blank', 'noopener,noreferrer');
+  });
+});
+
+describe('buildLinksWindowItemDataTest', () => {
+  it('numbers the floating window items', () => {
+    expect(buildLinksWindowItemDataTest(2)).toBe('smartSlideLinkWindowItem-2');
+  });
+});
+
+describe('getLinksWindowPosition', () => {
+  const viewport = { width: 1280, height: 800 };
+  const anchor = { top: 700, right: 840 };
+
+  it('puts the window right above the anchor, right-aligned with it', () => {
+    // 3 items of 32px plus 4px of padding at the top and bottom, 8px above the anchor.
+    expect(getLinksWindowPosition(anchor, 3, viewport))
+      .toEqual({ top: 700 - 8 - (3 * 32 + 8), left: 840 - 320 });
+  });
+
+  it('keeps the window inside the page when the anchor is close to its top or left edge', () => {
+    expect(getLinksWindowPosition({ top: 20, right: 100 }, 8, viewport))
+      .toEqual({ top: 0, left: 0 });
+  });
+
+  it('falls back to the bottom right corner of the page without an anchor', () => {
+    expect(getLinksWindowPosition(null, 2, viewport))
+      .toEqual({ top: 800 - 8 - (2 * 32 + 8), left: 1280 - 8 - 320 });
   });
 });

@@ -1,9 +1,10 @@
 import * as React from 'react';
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { render } from '@testing-library/react';
-import { BbbPluginSdk, PresentationDropdownOption, PresentationToolbarButton } from 'bigbluebutton-html-plugin-sdk';
+import { Root } from 'react-dom/client';
+import { act, render, screen } from '@testing-library/react';
+import { BbbPluginSdk, FloatingWindow, PresentationToolbarButton } from 'bigbluebutton-html-plugin-sdk';
 import { usePluginIntl } from '../../src/commons/hooks';
 import { useCurrentSlideText, useSmartSlideLinks } from '../../src/components/smart-slide-link/hooks';
 import SmartSlideLink from '../../src/components/smart-slide-link/component';
@@ -22,11 +23,11 @@ vi.mock('../../src/components/smart-slide-link/hooks', () => ({
 
 const setPresentationToolbarItems = vi.fn();
 const setPresentationDropdownItems = vi.fn();
-const sendNotification = vi.fn();
+const setFloatingWindows = vi.fn();
 const pluginApi = {
   setPresentationToolbarItems,
   setPresentationDropdownItems,
-  uiCommands: { notification: { send: sendNotification } },
+  setFloatingWindows,
 };
 
 type ButtonProps = ConstructorParameters<typeof PresentationToolbarButton>[0];
@@ -39,10 +40,22 @@ const moreButtonProps = (): ButtonProps | undefined => (
     .map(([props]) => props)
     .find((props) => props.dataTest === MORE_LINKS_DATA_TEST)
 );
-type OptionProps = ConstructorParameters<typeof PresentationDropdownOption>[0];
-const optionProps = (call: number): OptionProps => (
-  vi.mocked(PresentationDropdownOption).mock.calls[call][0]
-);
+type WindowProps = ConstructorParameters<typeof FloatingWindow>[0];
+const lastWindows = (): WindowProps[] => setFloatingWindows.mock.calls.at(-1)?.[0] ?? [];
+const clickMoreButton = () => act(() => { moreButtonProps()?.onClick(); });
+// Renders the open window's content the way the client does: into an element of the page.
+const windowRoots: Root[] = [];
+const renderWindowContent = () => {
+  const element = document.createElement('div');
+  document.body.appendChild(element);
+  act(() => { windowRoots.push(lastWindows()[0].contentFunction(element)); });
+  return element;
+};
+
+afterEach(() => {
+  act(() => { windowRoots.splice(0).forEach((root) => root.unmount()); });
+  document.body.innerHTML = '';
+});
 const linksOf = (count: number) => Array.from({ length: count }, (_, i) => (
   { url: `https://l${i}.com`, label: `L${i}` }
 ));
@@ -89,22 +102,25 @@ describe('SmartSlideLink', () => {
       expect(setPresentationDropdownItems).toHaveBeenCalledWith([]);
     });
 
-    it('moves the links that do not fit on the toolbar to the presentation menu', () => {
+    it('keeps the presentation menu empty: the links that do not fit go to a floating window', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
       render(<SmartSlideLink pluginUuid="test-uuid" />);
 
       // The links that fit, plus the "+N" button.
       expect(setPresentationToolbarItems.mock.calls[0][0]).toHaveLength(MAX_TOOLBAR_LINKS + 1);
-      expect(setPresentationDropdownItems.mock.calls[0][0]).toHaveLength(2);
-      expect(optionProps(0)).toMatchObject({
-        label: `L${MAX_TOOLBAR_LINKS} ↗ l${MAX_TOOLBAR_LINKS}.com`,
-        icon: 'external',
-        dataTest: 'smartSlideLinkMenuItem-0',
-      });
-      expect(optionProps(1)).toMatchObject({ dataTest: 'smartSlideLinkMenuItem-1' });
+      expect(setPresentationDropdownItems).toHaveBeenCalledWith([]);
+      expect(setPresentationDropdownItems).not.toHaveBeenCalledWith([expect.anything()]);
+      expect(lastWindows()).toEqual([]);
+
+      clickMoreButton();
+      renderWindowContent();
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        `L${MAX_TOOLBAR_LINKS} ↗ l${MAX_TOOLBAR_LINKS}.com`,
+        `L${MAX_TOOLBAR_LINKS + 1} ↗ l${MAX_TOOLBAR_LINKS + 1}.com`,
+      ]);
     });
 
-    it('moves a link to the menu when the toolbar text would get too long', () => {
+    it('lists a link in the window when the toolbar text would get too long', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue([
         { url: 'https://course.example', label: 'Course materials and readings' },
         { url: 'https://forms.example', label: 'Submit your assignment' },
@@ -113,8 +129,9 @@ describe('SmartSlideLink', () => {
 
       // The link that fits, plus the "+1" button.
       expect(setPresentationToolbarItems.mock.calls[0][0]).toHaveLength(2);
-      expect(setPresentationDropdownItems.mock.calls[0][0]).toHaveLength(1);
-      expect(optionProps(0)).toMatchObject({ label: 'Submit your assignment ↗ forms.example' });
+      clickMoreButton();
+      renderWindowContent();
+      expect(screen.getByRole('menuitem')).toHaveTextContent('Submit your assignment ↗ forms.example');
     });
 
     it('adds no "+" button when every link fits on the toolbar', () => {
@@ -123,18 +140,17 @@ describe('SmartSlideLink', () => {
       expect(moreButtonProps()).toBeUndefined();
     });
 
-    it('ends the toolbar with a "+N" button counting the links in the menu', () => {
+    it('ends the toolbar with a "+N" button counting the links in the window', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
       render(<SmartSlideLink pluginUuid="test-uuid" />);
 
       const toolbar = setPresentationToolbarItems.mock.calls[0][0];
       expect(toolbar[toolbar.length - 1]).toMatchObject({ label: '+3', dataTest: MORE_LINKS_DATA_TEST });
-      expect(moreButtonProps()?.tooltip)
-        .toBe('3 more links are in the presentation options menu, at the top right of the slide');
+      expect(moreButtonProps()?.tooltip).toBe('Show 3 more links');
     });
 
     it('uses the translated "+N" tooltip once the locale messages load', () => {
-      const formatMessage = vi.fn(() => 'Mais 3 links estão no menu');
+      const formatMessage = vi.fn(() => 'Mostrar mais 3 links');
       vi.mocked(usePluginIntl).mockReturnValue({ formatMessage } as never);
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
       render(<SmartSlideLink pluginUuid="test-uuid" />);
@@ -143,38 +159,77 @@ describe('SmartSlideLink', () => {
         expect.objectContaining({ id: 'smartSlideLink.moreButton.tooltip' }),
         { count: 3 },
       );
-      expect(moreButtonProps()?.tooltip).toBe('Mais 3 links estão no menu');
+      expect(moreButtonProps()?.tooltip).toBe('Mostrar mais 3 links');
     });
 
-    it('tells where the other links are, with a client notification, when "+N" is clicked', () => {
-      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 1));
-      render(<SmartSlideLink pluginUuid="test-uuid" />);
-
-      moreButtonProps()?.onClick();
-      expect(sendNotification).toHaveBeenCalledTimes(1);
-      expect(sendNotification).toHaveBeenCalledWith({
-        message: '1 more link is in the presentation options menu, at the top right of the slide',
-        icon: 'more',
-        type: 'info',
-      });
-    });
-
-    it('does not fail when the client offers no ui commands', () => {
-      vi.mocked(BbbPluginSdk.getPluginApi).mockReturnValue(
-        { setPresentationToolbarItems, setPresentationDropdownItems } as never,
-      );
-      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 1));
-      render(<SmartSlideLink pluginUuid="test-uuid" />);
-      expect(() => moreButtonProps()?.onClick()).not.toThrow();
-    });
-
-    it('opens its own link, safely, when a menu item is clicked', () => {
-      const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null);
+    it('opens the floating window with "+N", and closes it with a second click', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
       render(<SmartSlideLink pluginUuid="test-uuid" />);
 
-      optionProps(1).onClick();
+      clickMoreButton();
+      expect(lastWindows()).toHaveLength(1);
+      expect(lastWindows()[0]).toMatchObject({ movable: true, dataTest: 'smartSlideLinkWindow' });
+      expect(typeof lastWindows()[0].top).toBe('number');
+      expect(typeof lastWindows()[0].left).toBe('number');
+
+      clickMoreButton();
+      expect(lastWindows()).toEqual([]);
+    });
+
+    it('places the window right above the "+N" button', () => {
+      const button = document.createElement('button');
+      button.setAttribute('data-test', MORE_LINKS_DATA_TEST);
+      button.getBoundingClientRect = () => ({
+        top: 700,
+        bottom: 730,
+        left: 800,
+        right: 840,
+        width: 40,
+        height: 30,
+        x: 800,
+        y: 700,
+        toJSON: () => ({}),
+      });
+      document.body.appendChild(button);
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      render(<SmartSlideLink pluginUuid="test-uuid" />);
+
+      clickMoreButton();
+      // 2 items of 32px plus 4px of padding at the top and bottom, 8px above the button,
+      // right-aligned with it.
+      expect(lastWindows()[0]).toMatchObject({ top: 700 - 8 - (2 * 32 + 8), left: 840 - 320 });
+      button.remove();
+    });
+
+    it('closes the window when the links change', () => {
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      const { rerender } = render(<SmartSlideLink pluginUuid="test-uuid" />);
+      clickMoreButton();
+      expect(lastWindows()).toHaveLength(1);
+
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
+      rerender(<SmartSlideLink pluginUuid="test-uuid" />);
+      expect(lastWindows()).toEqual([]);
+    });
+
+    it('closes the window when the plugin unmounts', () => {
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      const { unmount } = render(<SmartSlideLink pluginUuid="test-uuid" />);
+      clickMoreButton();
+      unmount();
+      expect(lastWindows()).toEqual([]);
+    });
+
+    it('opens its own link, safely, and closes the window when a window item is clicked', () => {
+      const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null);
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      render(<SmartSlideLink pluginUuid="test-uuid" />);
+      clickMoreButton();
+      renderWindowContent();
+
+      act(() => { screen.getAllByRole('menuitem')[1].click(); });
       expect(windowOpen).toHaveBeenLastCalledWith(`https://l${MAX_TOOLBAR_LINKS + 1}.com`, '_blank', 'noopener,noreferrer');
+      expect(lastWindows()).toEqual([]);
     });
 
     it('registers one button per link, in order, labelled with the link label and its site', () => {

@@ -19,7 +19,11 @@ import {
   MAX_TOOLBAR_TEXT_LENGTH,
   MAX_TOOLTIP_URL_LENGTH,
   MAX_URL_LENGTH,
-  MENU_ITEM_DATA_TEST_PREFIX,
+  LINKS_WINDOW_GAP,
+  LINKS_WINDOW_ITEM_DATA_TEST_PREFIX,
+  LINKS_WINDOW_ITEM_HEIGHT,
+  LINKS_WINDOW_PADDING,
+  LINKS_WINDOW_WIDTH,
   SESSION_TOKEN_PARAM,
   TOOLBAR_BUTTON_DATA_TEST_PREFIX,
   URL_BREAK_AFTER,
@@ -218,14 +222,34 @@ export function buildToolbarButtonDataTest(index: number): string {
   return `${TOOLBAR_BUTTON_DATA_TEST_PREFIX}-${index}`;
 }
 
-export function buildMenuItemDataTest(index: number): string {
-  return `${MENU_ITEM_DATA_TEST_PREFIX}-${index}`;
+export function buildLinksWindowItemDataTest(index: number): string {
+  return `${LINKS_WINDOW_ITEM_DATA_TEST_PREFIX}-${index}`;
 }
 
 /**
- * Label of a link's toolbar button or menu item: the slide's label followed by the site the
- * link opens. The label is written by whoever authored the slide, possibly in text the
- * presenter cannot see, so the real destination is always shown next to it. `host` is the
+ * Where the floating window with `itemCount` links goes: right above the "+N" button
+ * (`anchor`, its page rectangle) and right-aligned with it, like a dropdown that opens upwards,
+ * or at the bottom right corner of the page without the button. It never starts outside the
+ * page's top or left edge.
+ */
+export function getLinksWindowPosition(
+  anchor: { top: number; right: number } | null,
+  itemCount: number,
+  viewport: { width: number; height: number },
+): { top: number; left: number } {
+  const height = itemCount * LINKS_WINDOW_ITEM_HEIGHT + 2 * LINKS_WINDOW_PADDING;
+  const bottom = anchor ? anchor.top : viewport.height;
+  const right = anchor ? anchor.right : viewport.width - LINKS_WINDOW_GAP;
+  return {
+    top: Math.max(0, bottom - LINKS_WINDOW_GAP - height),
+    left: Math.max(0, right - LINKS_WINDOW_WIDTH),
+  };
+}
+
+/**
+ * Label of a link's toolbar button or floating window item: the slide's label followed by the
+ * site the link opens. The label is written by whoever authored the slide, possibly in text
+ * the presenter cannot see, so the real destination is always shown next to it. `host` is the
  * parser's form of the host, so look-alike international names show as punycode. The text is
  * at most MAX_BUTTON_TEXT_LENGTH characters: a long host is shortened from the left, keeping
  * the domain it belongs to, and the label gets the room left.
@@ -238,14 +262,15 @@ export function buildToolbarButtonLabel({ url, label }: SmartSlideLink): string 
 }
 
 /**
- * Splits the links between the presentation toolbar and the presentation menu. The toolbar
+ * Splits the links between the presentation toolbar and the floating window opened by the
+ * "+N" button (`overflow`). The toolbar
  * takes links in slide order while there are fewer than MAX_TOOLBAR_LINKS and their button
  * texts add up to at most MAX_TOOLBAR_TEXT_LENGTH characters (the first link always fits);
- * from the first link that does not fit on, every link goes to the menu, keeping the order.
+ * from the first link that does not fit on, every link goes to the window, keeping the order.
  */
 export function splitToolbarLinks(links: SmartSlideLink[]): {
   toolbar: SmartSlideLink[];
-  menu: SmartSlideLink[];
+  overflow: SmartSlideLink[];
 } {
   let textLength = 0;
   let fitting = 0;
@@ -254,22 +279,21 @@ export function splitToolbarLinks(links: SmartSlideLink[]): {
     if (fitting > 0 && textLength > MAX_TOOLBAR_TEXT_LENGTH) break;
     fitting += 1;
   }
-  return { toolbar: links.slice(0, fitting), menu: links.slice(fitting) };
+  return { toolbar: links.slice(0, fitting), overflow: links.slice(fitting) };
 }
 
-/** Label of the "+N" button: how many links are in the presentation menu. */
+/** Label of the "+N" button: how many links are in the floating window. */
 export function buildMoreLinksLabel(count: number): string {
   return `+${count}`;
 }
 
 /**
- * Tells where the links that do not fit on the toolbar are: the "+N" button's tooltip and the
- * notification shown when it is clicked. Until the locale messages load, it is in English.
+ * Tooltip of the "+N" button, which opens the floating window with the links that do not fit
+ * on the toolbar. Until the locale messages load, it is in English.
  */
 export function buildMoreLinksText(count: number, intl: IntlShape | null): string {
   if (intl) return intl.formatMessage(intlMessages.moreLinks, { count });
-  const links = count === 1 ? '1 more link is' : `${count} more links are`;
-  return `${links} in the presentation options menu, at the top right of the slide`;
+  return count === 1 ? 'Show 1 more link' : `Show ${count} more links`;
 }
 
 /**

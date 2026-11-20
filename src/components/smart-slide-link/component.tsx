@@ -1,30 +1,31 @@
 import * as React from 'react';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import * as ReactDOM from 'react-dom/client';
 import {
   BbbPluginSdk,
-  NotificationTypeUiCommand,
+  FloatingWindow,
   PluginApi,
-  PresentationDropdownOption,
   PresentationToolbarButton,
 } from 'bigbluebutton-html-plugin-sdk';
 import { useDebugSetting, usePluginIntl, useUsageLogging } from '../../commons/hooks';
+import LinksWindow from '../links-window/component';
 import { useCurrentSlideText, useSmartSlideLinks } from './hooks';
-import {
-  MENU_ITEM_ICON,
-  MORE_LINKS_BUTTON_DATA_TEST,
-  MORE_LINKS_NOTIFICATION_ICON,
-} from './constants';
+import { LINKS_WINDOW_DATA_TEST, MORE_LINKS_BUTTON_DATA_TEST } from './constants';
 import {
   buildLinkTooltip,
-  buildMenuItemDataTest,
   buildMoreLinksLabel,
   buildMoreLinksText,
   buildToolbarButtonDataTest,
   buildToolbarButtonLabel,
+  getLinksWindowPosition,
   openSmartSlideLink,
   splitToolbarLinks,
 } from './service';
 import { SmartSlideLinkProps } from './types';
+
+const moreLinksButton = (): HTMLElement | null => document.querySelector(
+  `[data-test="${MORE_LINKS_BUTTON_DATA_TEST}"]`,
+);
 
 function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement | null {
   BbbPluginSdk.initialize(pluginUuid);
@@ -37,10 +38,19 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   const slideText = useCurrentSlideText(pluginApi);
   const links = useSmartSlideLinks(slideText);
 
+  const [isWindowOpen, setWindowOpen] = useState(false);
+  const closeWindow = useCallback((returnFocus: boolean) => {
+    setWindowOpen(false);
+    if (returnFocus) moreLinksButton()?.focus();
+  }, []);
+
+  // A new slide (or new links on it) closes the window.
+  useEffect(() => setWindowOpen(false), [links]);
+
   useEffect(() => {
-    // Only the first links fit on the toolbar; the rest go to the presentation menu. Both
-    // lists are always set, so a slide with fewer links clears what the previous one added.
-    const { toolbar, menu } = splitToolbarLinks(links);
+    // Only the first links fit on the toolbar; the rest are listed in the floating window
+    // opened by the "+N" button.
+    const { toolbar, overflow } = splitToolbarLinks(links);
     const toolbarButtons = toolbar.map((link, index) => (
       new PresentationToolbarButton({
         label: buildToolbarButtonLabel(link),
@@ -49,31 +59,49 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
         onClick: () => openSmartSlideLink(link),
         style: {},
       })));
-    const menuItems = menu.map((link, index) => (
-      new PresentationDropdownOption({
-        label: buildToolbarButtonLabel(link),
-        icon: MENU_ITEM_ICON,
-        dataTest: buildMenuItemDataTest(index),
-        onClick: () => openSmartSlideLink(link),
-      })));
-    if (menu.length > 0) {
-      // The presentation menu is easy to miss, so the toolbar says how many links are there.
-      const moreLinksText = buildMoreLinksText(menu.length, intl);
+    if (overflow.length > 0) {
       toolbarButtons.push(new PresentationToolbarButton({
-        label: buildMoreLinksLabel(menu.length),
-        tooltip: moreLinksText,
+        label: buildMoreLinksLabel(overflow.length),
+        tooltip: buildMoreLinksText(overflow.length, intl),
         dataTest: MORE_LINKS_BUTTON_DATA_TEST,
-        onClick: () => pluginApi.uiCommands?.notification.send({
-          message: moreLinksText,
-          icon: MORE_LINKS_NOTIFICATION_ICON,
-          type: NotificationTypeUiCommand.INFO,
-        }),
+        onClick: () => setWindowOpen((open) => !open),
         style: {},
       }));
     }
     pluginApi.setPresentationToolbarItems(toolbarButtons);
-    pluginApi.setPresentationDropdownItems(menuItems);
+    // Earlier versions listed the extra links in the presentation menu: keep it empty.
+    pluginApi.setPresentationDropdownItems([]);
   }, [links, intl, pluginApi]);
+
+  useEffect(() => {
+    const { overflow } = splitToolbarLinks(links);
+    if (!isWindowOpen || overflow.length === 0) {
+      pluginApi.setFloatingWindows([]);
+      return undefined;
+    }
+    // TODO: replace this floating window with a native presentation toolbar dropdown once the
+    // plugin SDK offers one.
+    const { top, left } = getLinksWindowPosition(
+      moreLinksButton()?.getBoundingClientRect() ?? null,
+      overflow.length,
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    pluginApi.setFloatingWindows([new FloatingWindow({
+      top,
+      left,
+      // The client only applies top and left to movable windows, so the window can be dragged.
+      movable: true,
+      backgroundColor: 'transparent',
+      boxShadow: 'none',
+      dataTest: LINKS_WINDOW_DATA_TEST,
+      contentFunction: (element: HTMLElement) => {
+        const root = ReactDOM.createRoot(element);
+        root.render(<LinksWindow links={overflow} intl={intl} onClose={closeWindow} />);
+        return root;
+      },
+    })]);
+    return () => pluginApi.setFloatingWindows([]);
+  }, [isWindowOpen, links, intl, pluginApi, closeWindow]);
 
   return null;
 }

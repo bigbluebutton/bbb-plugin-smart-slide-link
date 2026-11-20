@@ -7,4 +7,8 @@ export const elements = {
   // buildToolbarButtonDataTest() in src/components/smart-slide-link/service.ts.
   smartSlideLinkButtons: 'button[data-test^="smartSlideLinkButton-"]',
   smartSlideLinkButton: (index: number) => `button[data-test="smartSlideLinkButton-${index}"]`,
+  // The "+N" button and the floating window it opens with the links that do not fit.
+  moreLinksButton: 'button[data-test="smartSlideLinkMoreButton"]',
+  linksWindowItems: 'button[data-test^="smartSlideLinkWindowItem-"]',
+  linksWindowItem: (index: number) => `button[data-test="smartSlideLinkWindowItem-${index}"]`,
 };

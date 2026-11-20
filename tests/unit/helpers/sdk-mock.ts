@@ -22,13 +22,12 @@ export function createSdkMock() {
     ) {
       Object.assign(this, props);
     }),
-    NotificationTypeUiCommand: {
-      INFO: 'info',
-      DEFAULT: 'default',
-      WARNING: 'warning',
-      SUCCESS: 'success',
-      ERROR: 'error',
-    },
+    FloatingWindow: vi.fn(function FloatingWindow(
+      this: Record<string, unknown>,
+      props: Record<string, unknown>,
+    ) {
+      Object.assign(this, props);
+    }),
     pluginLogger: {
       info: vi.fn(),
       debug: vi.fn(),
