@@ -82,8 +82,15 @@ export function useSmartSlideLinks(slideText: string | null): SmartSlideLink[] {
 export function useTrustedHostnames({ settings, loading, error }: PluginSettingsState): string[] {
   const configured = settings?.trustedHostnames;
   const isInvalid = !loading && !error && configured !== undefined && !Array.isArray(configured);
-  // The settings arrive as a new object on every update: compare the list by value.
-  const configuredKey = JSON.stringify(configured ?? null);
+  // The settings arrive as a new object on every update: compare the value, not the object.
+  // An absent setting keys as undefined and `null` as "null", so the two never collide.
+  const configuredKey = JSON.stringify(configured);
+
+  const trustedHostnames = useMemo(() => {
+    if (loading || error) return [];
+    if (configured === undefined) return normalizeTrustedHostnames(DEFAULT_TRUSTED_HOSTNAMES);
+    return Array.isArray(configured) ? normalizeTrustedHostnames(configured) : [];
+  }, [loading, error, configuredKey]);
 
   useEffect(() => {
     if (!isInvalid) return;
@@ -93,9 +100,14 @@ export function useTrustedHostnames({ settings, loading, error }: PluginSettings
     );
   }, [isInvalid]);
 
-  return useMemo(() => {
-    if (loading || error) return [];
-    if (configured === undefined) return normalizeTrustedHostnames(DEFAULT_TRUSTED_HOSTNAMES);
-    return Array.isArray(configured) ? normalizeTrustedHostnames(configured) : [];
-  }, [loading, error, configuredKey]);
+  const ignored = Array.isArray(configured) ? configured.length - trustedHostnames.length : 0;
+  useEffect(() => {
+    if (loading || error || ignored === 0) return;
+    pluginLogger.debug(
+      { logCode: LOG_CODES.SETTINGS_ERROR, setting: 'trustedHostnames', ignored },
+      'Ignored trustedHostnames entries that are not hostnames',
+    );
+  }, [loading, error, configuredKey, ignored]);
+
+  return trustedHostnames;
 }

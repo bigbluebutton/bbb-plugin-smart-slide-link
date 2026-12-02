@@ -29,8 +29,9 @@ BBB{"links": [
   inside the scheme and host) and wrapped after `/ ? & =`.
 - Links to a trusted site show only their label, without the `↗ site` part. By default
   the trusted sites are `bigbluebutton.com`, `bigbluebutton.org` and `blindsidenetworks.com`
-  and their subdomains; the `trustedHostnames` setting changes the list (see below). The
-  tooltip still shows the full url.
+  and their subdomains; the `trustedHostnames` setting changes the list (see below). A
+  toolbar button's tooltip still shows the full url, but the entries in the presentation's
+  options menu have no tooltip, so a trusted link listed there shows only its label.
 - A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add
   up to at most 80 characters (the first link is always a button); the others are listed,
   in the same form and order, in the presentation's options menu, and a `+N` button at the
@@ -107,12 +108,14 @@ About `trustedHostnames`:
 - Entries are hostnames: `example.com` and `*.example.com` both mean `example.com` and every
   subdomain of it. An entry is compared with whole parts of the link's hostname, so
   `example.com` never matches `evilexample.com` or `example.com.evil.example`. Entries with a
-  scheme, port, path or credentials are ignored. A value that is not a list trusts no site
-  and is logged as an error.
+  scheme, port, path or credentials are ignored and reported in the debug log. A value that
+  is not a list trusts no site and is logged as an error.
 - Showing the site is what protects the presenter from a link whose label says one thing and
   whose url goes somewhere else. Only list sites you trust completely: a trusted site with an
   open redirect, user-hosted pages or an unused subdomain could still send the presenter
-  elsewhere while the button shows only the slide author's label.
+  elsewhere while the button shows only the slide author's label. A trusted link listed in
+  the presentation's options menu shows no destination at all before the click, since menu
+  entries have no tooltip.
 - BigBlueButton reads `bbb-html5.yml` when `bbb-apps-akka` starts, and each meeting keeps the
   settings it was created with: restart `bbb-apps-akka` after a change, and it applies to the
   meetings created from then on.
