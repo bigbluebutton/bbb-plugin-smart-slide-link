@@ -42,9 +42,9 @@ SmartSlideLink[] → splitToolbarLinks → toolbar: PresentationToolbarButton[] 
 
 - [src/index.tsx](src/index.tsx) — bootstraps React, reading `uuid` from the script element.
 - [src/components/smart-slide-link/component.tsx](src/components/smart-slide-link/component.tsx) — initializes `BbbPluginSdk`, wires the hooks and registers a toolbar button for each link that fits the toolbar (`splitToolbarLinks`: at most `MAX_TOOLBAR_LINKS` links and `MAX_TOOLBAR_TEXT_LENGTH` characters) and a presentation menu item for each of the others, plus a `+N` toolbar button that tells where those are (tooltip, and a client notification on click).
-- [src/components/smart-slide-link/hooks.ts](src/components/smart-slide-link/hooks.ts) — `useCurrentSlideText` (fetches the current slide's text; aborts stale requests; adds the session token, without which BBB 4.0 answers 401) and `useSmartSlideLinks`.
-- [src/components/smart-slide-link/service.ts](src/components/smart-slide-link/service.ts) — plain TS: finds the `BBB` marker (every occurrence), parses the links JSON, keeps only `http(s)` urls, opens links with `noopener,noreferrer`.
-- [src/commons/hooks.ts](src/commons/hooks.ts) — mandatory `plg_started`/`plg_stopped` usage logs, the `debug` setting → `pluginLogger.level()`, and the react-intl instance from `useLocaleMessages`.
+- [src/components/smart-slide-link/hooks.ts](src/components/smart-slide-link/hooks.ts) — `useCurrentSlideText` (fetches the current slide's text; aborts stale requests; adds the session token, without which BBB 4.0 answers 401), `useSmartSlideLinks` and `useTrustedHostnames` (the `trustedHostnames` setting: absent → default list, a list replaces it, anything else or settings not loaded → no trusted site).
+- [src/components/smart-slide-link/service.ts](src/components/smart-slide-link/service.ts) — plain TS: finds the `BBB` marker (every occurrence), parses the links JSON, keeps only `http(s)` urls, opens links with `noopener,noreferrer`; trusted hostnames are normalized and matched on whole hostname labels (`isTrustedHostname`), and their buttons show only the label.
+- [src/commons/hooks.ts](src/commons/hooks.ts) — mandatory `plg_started`/`plg_stopped` usage logs, the plugin settings read once (`usePluginSettingsState`), the `debug` setting → `pluginLogger.level()`, and the react-intl instance from `useLocaleMessages`.
 - [public/locales/](public/locales/) — `en`, `pt-BR` and `index.json`; copied to `dist/locales/` by webpack.
 
 Layout rule: one kind of thing per file (types, constants, intl messages, services, hooks,

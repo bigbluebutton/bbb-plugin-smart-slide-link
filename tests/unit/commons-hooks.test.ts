@@ -3,7 +3,9 @@ import {
 } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { PluginApi, pluginLogger } from 'bigbluebutton-html-plugin-sdk';
-import { useDebugSetting, usePluginIntl, useUsageLogging } from '../../src/commons/hooks';
+import {
+  useDebugSetting, usePluginIntl, usePluginSettingsState, useUsageLogging,
+} from '../../src/commons/hooks';
 
 vi.mock('bigbluebutton-html-plugin-sdk', async () => (await import('./helpers/sdk-mock')).createSdkMock());
 
@@ -12,6 +14,23 @@ function apiWithSettings(state: { data?: object; loading?: boolean; error?: obje
     usePluginSettings: () => ({ loading: false, ...state }),
   } as unknown as PluginApi;
 }
+
+// The settings state as the component reads it, once, for every setting.
+const settingsOf = (pluginApi: PluginApi) => (
+  renderHook(() => usePluginSettingsState(pluginApi)).result.current
+);
+
+describe('usePluginSettingsState', () => {
+  it('returns the plugin settings', () => {
+    expect(settingsOf(apiWithSettings({ data: { debug: true } })))
+      .toEqual({ settings: { debug: true }, loading: false, error: undefined });
+  });
+
+  it('reports loading when the client has no settings hook', () => {
+    expect(settingsOf({} as PluginApi))
+      .toEqual({ settings: undefined, loading: true, error: undefined });
+  });
+});
 
 describe('useUsageLogging', () => {
   it('logs plg_started on mount and plg_stopped on unmount with the plugin name', () => {
@@ -44,7 +63,8 @@ describe('useUsageLogging', () => {
 
 describe('useDebugSetting', () => {
   it('raises the logger to debug when the debug setting is true', () => {
-    renderHook(() => useDebugSetting(apiWithSettings({ data: { debug: true } })));
+    const state = settingsOf(apiWithSettings({ data: { debug: true } }));
+    renderHook(() => useDebugSetting(state));
     expect(pluginLogger.level).toHaveBeenCalledWith('debug');
   });
 
@@ -53,18 +73,21 @@ describe('useDebugSetting', () => {
     ['absent', {}],
     ['not a boolean', { debug: 'true' }],
   ])('keeps the logger at info when the debug setting is %s', (_case, data) => {
-    renderHook(() => useDebugSetting(apiWithSettings({ data })));
+    const state = settingsOf(apiWithSettings({ data }));
+    renderHook(() => useDebugSetting(state));
     expect(pluginLogger.level).toHaveBeenCalledWith('info');
   });
 
   it('does not touch the logger level while settings are loading', () => {
-    renderHook(() => useDebugSetting(apiWithSettings({ loading: true })));
+    const state = settingsOf(apiWithSettings({ loading: true }));
+    renderHook(() => useDebugSetting(state));
     expect(pluginLogger.level).not.toHaveBeenCalled();
   });
 
   it('logs the error and leaves the level alone when settings cannot be read', () => {
     const error = { message: 'boom' };
-    renderHook(() => useDebugSetting(apiWithSettings({ error })));
+    const state = settingsOf(apiWithSettings({ error }));
+    renderHook(() => useDebugSetting(state));
     expect(pluginLogger.level).not.toHaveBeenCalled();
     expect(pluginLogger.error).toHaveBeenCalledWith(
       { logCode: 'smart_slide_link_settings_error', error },
@@ -76,7 +99,7 @@ describe('useDebugSetting', () => {
     let data: object = { debug: false };
     const pluginApi = apiWithSettings({});
     pluginApi.usePluginSettings = () => ({ loading: false, data: data as never });
-    const { rerender } = renderHook(() => useDebugSetting(pluginApi));
+    const { rerender } = renderHook(() => useDebugSetting(usePluginSettingsState(pluginApi)));
     expect(pluginLogger.level).toHaveBeenLastCalledWith('info');
 
     data = { debug: true };

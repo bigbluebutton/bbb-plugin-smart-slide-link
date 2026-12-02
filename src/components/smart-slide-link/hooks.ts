@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PluginApi, pluginLogger } from 'bigbluebutton-html-plugin-sdk';
 import { LOG_CODES } from '../../commons/constants';
-import { MAX_SLIDE_TEXT_LENGTH } from './constants';
-import { authenticateUrl, extractSmartSlideLinks } from './service';
+import { PluginSettingsState } from '../../commons/types';
+import { DEFAULT_TRUSTED_HOSTNAMES, MAX_SLIDE_TEXT_LENGTH } from './constants';
+import { authenticateUrl, extractSmartSlideLinks, normalizeTrustedHostnames } from './service';
 import { SmartSlideLink } from './types';
 
 /**
@@ -70,4 +71,31 @@ export function useSmartSlideLinks(slideText: string | null): SmartSlideLink[] {
   }, [links]);
 
   return links;
+}
+
+/**
+ * Returns the hostnames whose links show only their label (the `trustedHostnames` setting,
+ * normalized). Absent: the default list. A list: replaces the default, even when empty. Any
+ * other value, or settings still loading or unreadable: no trusted hostname, so every button
+ * keeps showing the site it opens.
+ */
+export function useTrustedHostnames({ settings, loading, error }: PluginSettingsState): string[] {
+  const configured = settings?.trustedHostnames;
+  const isInvalid = !loading && !error && configured !== undefined && !Array.isArray(configured);
+  // The settings arrive as a new object on every update: compare the list by value.
+  const configuredKey = JSON.stringify(configured ?? null);
+
+  useEffect(() => {
+    if (!isInvalid) return;
+    pluginLogger.error(
+      { logCode: LOG_CODES.SETTINGS_ERROR, setting: 'trustedHostnames' },
+      'The trustedHostnames setting is not a list; no hostname is trusted',
+    );
+  }, [isInvalid]);
+
+  return useMemo(() => {
+    if (loading || error) return [];
+    if (configured === undefined) return normalizeTrustedHostnames(DEFAULT_TRUSTED_HOSTNAMES);
+    return Array.isArray(configured) ? normalizeTrustedHostnames(configured) : [];
+  }, [loading, error, configuredKey]);
 }
