@@ -30,7 +30,7 @@ BBB{"links": [
 - A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add
   up to at most 80 characters (the first link is always a button). A `+N` button ends the
   toolbar and opens a small window, above it, that lists the others in the same form and
-  order; the window closes with Escape, a click outside it, a click on a link or a slide
+  order; the window closes with Escape, Tab, a click outside it, a click on a link or a slide
   change, and can be dragged. This keeps the slide controls on screen in a 1280px wide
   window with the chat panel open; in narrower windows two long buttons can still push
   them off screen.

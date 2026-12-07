@@ -44,7 +44,7 @@ To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs
 - **Behavioral** (`tests/behavioral/test.spec.ts`): a click opens the url in a new tab with no
   `window.opener`; the buttons go away on a slide without links, change to the next slide's
   links, and come back when returning to the first slide; on slide 4, `+2` opens the floating
-  window with the other two links, Escape closes it, and opening a link closes it too.
+  window with the other two links, Escape and Tab close it, and opening a link closes it too.
 
 ### 1 – Install dependencies
 

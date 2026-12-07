@@ -83,6 +83,10 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await modPage.hasText(e.linksWindowItem(0), windowLinks[0].label, 'should list the first other link');
     await modPage.getLocator(e.linksWindowItem(0)).press('Escape');
     await modPage.wasRemoved(e.linksWindowItems, 'Escape should close the window');
+    await modPage.getLocator(e.moreLinksButton).click();
+    await modPage.getLocator(e.linksWindowItem(0)).press('Tab');
+    await modPage.wasRemoved(e.linksWindowItems, 'Tab should close the window');
+    await expect(modPage.getLocator(e.moreLinksButton)).toBeFocused();
 
     const [link] = windowLinks;
     await context.route(link.url, (route) => route.fulfill({ status: 200, body: 'ok' }));

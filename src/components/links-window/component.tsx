@@ -27,7 +27,7 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
     const closeOnClickOutside = (event: MouseEvent) => {
       const target = event.target as Element;
       if (menuRef.current?.contains(target)) return;
-      // The "+N" button toggles the window itself.
+      // "+N" toggles the window itself; the client draws it, so data-test is the only hook.
       if (target.closest?.(`[data-test="${MORE_LINKS_BUTTON_DATA_TEST}"]`)) return;
       onClose(false);
     };
@@ -44,7 +44,8 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
       Home: 0,
       End: all.length - 1,
     }[event.key];
-    if (event.key === 'Escape') {
+    // Tab leaves the menu: its items are out of the Tab order, so focus goes back to "+N".
+    if (event.key === 'Escape' || event.key === 'Tab') {
       event.preventDefault();
       onClose(true);
     } else if (next !== undefined) {
@@ -64,10 +65,13 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
       onKeyDown={moveFocus}
     >
       {links.map((link, index) => (
-        <li key={`${link.url} ${link.label}`} role="none">
+        // A slide can list the same link twice, and the list does not change while it is open.
+        // eslint-disable-next-line react/no-array-index-key
+        <li key={index} role="none">
           <button
             type="button"
             role="menuitem"
+            tabIndex={-1}
             className="smart-slide-link-window__item"
             title={buildLinkTooltip(link, intl)}
             data-test={buildLinksWindowItemDataTest(index)}
