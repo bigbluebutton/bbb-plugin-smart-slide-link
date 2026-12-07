@@ -32,6 +32,12 @@ export const SLIDES = {
     number: 3,
     links: [{ label: 'Third slide link', url: 'https://example.net/third-slide' }],
   },
+  // A site on the default trustedHostnames list, and one whose name only ends like it.
+  trustedSites: {
+    number: 4,
+    trusted: { label: 'Docs', host: 'docs.bigbluebutton.org' },
+    untrusted: { label: 'Look alike', host: 'evilbigbluebutton.com' },
+  },
 };
 
 export const ISOLATED = process.env.TEST_MEETINGS === 'isolated';

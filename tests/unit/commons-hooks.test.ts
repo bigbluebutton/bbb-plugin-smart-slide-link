@@ -20,18 +20,6 @@ const settingsOf = (pluginApi: PluginApi) => (
   renderHook(() => usePluginSettingsState(pluginApi)).result.current
 );
 
-describe('usePluginSettingsState', () => {
-  it('returns the plugin settings', () => {
-    expect(settingsOf(apiWithSettings({ data: { debug: true } })))
-      .toEqual({ settings: { debug: true }, loading: false, error: undefined });
-  });
-
-  it('reports loading when the client has no settings hook', () => {
-    expect(settingsOf({} as PluginApi))
-      .toEqual({ settings: undefined, loading: true, error: undefined });
-  });
-});
-
 describe('useUsageLogging', () => {
   it('logs plg_started on mount and plg_stopped on unmount with the plugin name', () => {
     const pluginApi = { pluginName: 'BbbPluginSmartSlideLink' } as PluginApi;

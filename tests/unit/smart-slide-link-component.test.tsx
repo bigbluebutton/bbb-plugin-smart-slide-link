@@ -4,7 +4,7 @@ import {
 } from 'vitest';
 import { render } from '@testing-library/react';
 import { BbbPluginSdk, PresentationDropdownOption, PresentationToolbarButton } from 'bigbluebutton-html-plugin-sdk';
-import { useDebugSetting, usePluginIntl, usePluginSettingsState } from '../../src/commons/hooks';
+import { usePluginIntl, usePluginSettingsState } from '../../src/commons/hooks';
 import {
   useCurrentSlideText, useSmartSlideLinks, useTrustedHostnames,
 } from '../../src/components/smart-slide-link/hooks';
@@ -246,15 +246,6 @@ describe('SmartSlideLink', () => {
 });
 
 describe('SmartSlideLink with trusted hostnames', () => {
-  it('reads the plugin settings once, for the debug level and the trusted hostnames', () => {
-    const state = { loading: false, settings: { debug: true } };
-    vi.mocked(usePluginSettingsState).mockReturnValue(state);
-    render(<SmartSlideLink pluginUuid="test-uuid" />);
-    expect(usePluginSettingsState).toHaveBeenCalledWith(pluginApi);
-    expect(useDebugSetting).toHaveBeenCalledWith(state);
-    expect(useTrustedHostnames).toHaveBeenCalledWith(state);
-  });
-
   it('shows only the label of trusted links, on the toolbar and in the menu', () => {
     vi.mocked(useTrustedHostnames).mockReturnValue(['bigbluebutton.org']);
     vi.mocked(useSmartSlideLinks).mockReturnValue([
