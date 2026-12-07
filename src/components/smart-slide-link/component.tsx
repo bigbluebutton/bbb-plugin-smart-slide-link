@@ -86,7 +86,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
         onClick: () => openSmartSlideLink(link),
         style: {},
       })));
-    if (overflow.length > 0) {
+    if (overflow.length > 0 && !inFullscreen) {
       toolbarButtons.push(new PresentationToolbarButton({
         label: buildMoreLinksLabel(overflow.length),
         tooltip: buildMoreLinksText(overflow.length, intl),

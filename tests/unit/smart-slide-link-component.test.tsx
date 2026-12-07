@@ -209,12 +209,14 @@ describe('SmartSlideLink', () => {
         menuItems[1].onClick();
         expect(windowOpen).toHaveBeenLastCalledWith(`https://l${MAX_TOOLBAR_LINKS + 1}.com`, '_blank', 'noopener,noreferrer');
 
-        // "+N" opens no window that cannot be seen.
-        clickMoreButton();
-        expect(lastWindows()).toEqual([]);
+        // No "+N" on the toolbar: its links are in the menu.
+        const toolbarDataTests = () => setPresentationToolbarItems.mock.calls.at(-1)?.[0]
+          .map((item: ButtonProps) => item.dataTest);
+        expect(toolbarDataTests()).toEqual(['smartSlideLinkButton-0', 'smartSlideLinkButton-1']);
 
         setFullscreenElement(null);
         expect(setPresentationDropdownItems).toHaveBeenLastCalledWith([]);
+        expect(toolbarDataTests()).toContain(MORE_LINKS_DATA_TEST);
       });
 
       it('keeps the floating window when the whole page is in fullscreen', () => {
