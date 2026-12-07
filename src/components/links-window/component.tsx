@@ -24,6 +24,26 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
   }, []);
 
   useEffect(() => {
+    // The client makes the whole window draggable: a drag from an item would move the window
+    // and end in a click, and the touch start it cancels would turn a tap into nothing. It
+    // listens to touchstart on the element that holds the window in the capture phase, so the
+    // touch is stopped on its way down, at the document; the mouse down, which it gets through
+    // its React root above that element, is stopped at the menu. No preventDefault: a tap
+    // must still click.
+    const menu = menuRef.current;
+    const stop = (event: Event) => event.stopPropagation();
+    const stopTouchOnMenu = (event: Event) => {
+      if (menu?.contains(event.target as Node)) event.stopPropagation();
+    };
+    menu?.addEventListener('mousedown', stop);
+    document.addEventListener('touchstart', stopTouchOnMenu, { capture: true, passive: true });
+    return () => {
+      menu?.removeEventListener('mousedown', stop);
+      document.removeEventListener('touchstart', stopTouchOnMenu, { capture: true });
+    };
+  }, []);
+
+  useEffect(() => {
     const closeOnClickOutside = (event: MouseEvent) => {
       const target = event.target as Element;
       if (menuRef.current?.contains(target)) return;
@@ -63,8 +83,6 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
         : intlMessages.linksWindowLabel.defaultMessage as string}
       className="smart-slide-link-window"
       onKeyDown={moveFocus}
-      // The client makes the whole window draggable: a drag from an item would end in a click.
-      onMouseDown={(event) => event.stopPropagation()}
     >
       {links.map((link, index) => {
         const { label, site } = buildToolbarButtonLabelParts(link);

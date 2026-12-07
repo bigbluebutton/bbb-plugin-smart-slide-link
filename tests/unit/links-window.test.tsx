@@ -62,15 +62,21 @@ describe('LinksWindow', () => {
     expect(onClose).toHaveBeenCalledWith(true);
   });
 
-  it('keeps a mouse down inside it from reaching the client, which would drag the window', () => {
-    const onParentMouseDown = vi.fn();
-    renderWindow();
-    // The window's own root is the rendered container; the client listens above it.
-    document.body.addEventListener('mousedown', onParentMouseDown);
-    fireEvent.mouseDown(items()[0]);
-    document.body.removeEventListener('mousedown', onParentMouseDown);
-    expect(onParentMouseDown).not.toHaveBeenCalled();
-  });
+  it.each(['mouseDown', 'touchStart'] as const)(
+    'keeps a %s inside it from reaching the client, which would drag the window',
+    (type) => {
+      renderWindow();
+      // The client's draggable listens to touchstart in the capture phase on the element that
+      // holds the window, and to mousedown through its React root, above it.
+      const onClient = vi.fn();
+      const eventName = type.toLowerCase();
+      const capture = type === 'touchStart';
+      document.body.addEventListener(eventName, onClient, { capture });
+      fireEvent[type](items()[0]);
+      document.body.removeEventListener(eventName, onClient, { capture });
+      expect(onClient).not.toHaveBeenCalled();
+    },
+  );
 
   it('closes on a click outside of it, but not on a click inside it or on the "+N" button', () => {
     const moreButton = document.createElement('button');
