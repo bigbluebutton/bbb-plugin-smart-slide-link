@@ -45,6 +45,8 @@ To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs
   `window.opener`; the buttons go away on a slide without links, change to the next slide's
   links, and come back when returning to the first slide; on slide 4, the trusted link shows
   only its label (its tooltip still shows the url) and the look-alike shows `label ↗ site`.
+  This needs the server's default list: a `trustedHostnames` setting in its `bbb-html5.yml`
+  replaces it.
 
 ### 1 – Install dependencies
 
