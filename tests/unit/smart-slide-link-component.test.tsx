@@ -114,8 +114,8 @@ describe('SmartSlideLink', () => {
 
       // The links that fit, plus the "+N" button.
       expect(setPresentationToolbarItems.mock.calls[0][0]).toHaveLength(MAX_TOOLBAR_LINKS + 1);
-      expect(setPresentationDropdownItems).toHaveBeenCalledWith([]);
-      expect(setPresentationDropdownItems).not.toHaveBeenCalledWith([expect.anything()]);
+      const menuCalls = setPresentationDropdownItems.mock.calls;
+      expect(menuCalls.every(([items]) => items.length === 0)).toBe(true);
       expect(lastWindows()).toEqual([]);
 
       clickMoreButton();
@@ -163,8 +163,19 @@ describe('SmartSlideLink', () => {
       expect(lastWindows()[0]).toMatchObject({ movable: true, dataTest: 'smartSlideLinkWindow' });
       expect(typeof lastWindows()[0].top).toBe('number');
       expect(typeof lastWindows()[0].left).toBe('number');
+      // Pinned to the top left, so top and left mean the same in a right-to-left page.
+      expect(renderWindowContent().style).toMatchObject({ top: '0px', left: '0px' });
 
       clickMoreButton();
+      expect(lastWindows()).toEqual([]);
+    });
+
+    it('closes the window when the page is resized', () => {
+      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      render(<SmartSlideLink pluginUuid="test-uuid" />);
+      clickMoreButton();
+      expect(lastWindows()).toHaveLength(1);
+      act(() => { window.dispatchEvent(new Event('resize')); });
       expect(lastWindows()).toEqual([]);
     });
 

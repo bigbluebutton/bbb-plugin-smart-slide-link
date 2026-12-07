@@ -74,6 +74,14 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   // fullscreen.
   useEffect(() => setWindowOpen(false), [links, inFullscreen]);
 
+  // Its position is worked out when it opens, so resizing the page closes it.
+  useEffect(() => {
+    if (!isWindowOpen) return undefined;
+    const close = () => setWindowOpen(false);
+    window.addEventListener('resize', close);
+    return () => window.removeEventListener('resize', close);
+  }, [isWindowOpen]);
+
   useEffect(() => {
     // Only the first links fit on the toolbar; the rest are listed in the floating window
     // opened by the "+N" button.
@@ -117,17 +125,24 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     // TODO: replace this floating window with a native presentation toolbar dropdown once the
     // plugin SDK offers one.
     const anchor = moreLinksButton()?.getBoundingClientRect();
-    if (!anchor) return undefined;
+    if (!anchor) {
+      setWindowOpen(false);
+      return undefined;
+    }
     const { top, left } = getLinksWindowPosition(anchor, overflow.length);
     pluginApi.setFloatingWindows([new FloatingWindow({
       top,
       left,
-      // The client only applies top and left to movable windows, so the window can be dragged.
+      // The client only applies top and left to movable windows; the window's content keeps
+      // it from being dragged.
       movable: true,
       backgroundColor: 'transparent',
       boxShadow: 'none',
       dataTest: LINKS_WINDOW_DATA_TEST,
       contentFunction: (element: HTMLElement) => {
+        // The client moves the window by top and left from where it would sit with no offset,
+        // which is the right edge of the page in a right-to-left language: pin it to the top left.
+        Object.assign(element.style, { top: '0', left: '0' });
         const root = ReactDOM.createRoot(element);
         root.render(<LinksWindow links={overflow} intl={intl} onClose={closeWindow} />);
         return root;

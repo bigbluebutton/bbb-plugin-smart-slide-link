@@ -62,6 +62,16 @@ describe('LinksWindow', () => {
     expect(onClose).toHaveBeenCalledWith(true);
   });
 
+  it('keeps a mouse down inside it from reaching the client, which would drag the window', () => {
+    const onParentMouseDown = vi.fn();
+    renderWindow();
+    // The window's own root is the rendered container; the client listens above it.
+    document.body.addEventListener('mousedown', onParentMouseDown);
+    fireEvent.mouseDown(items()[0]);
+    document.body.removeEventListener('mousedown', onParentMouseDown);
+    expect(onParentMouseDown).not.toHaveBeenCalled();
+  });
+
   it('closes on a click outside of it, but not on a click inside it or on the "+N" button', () => {
     const moreButton = document.createElement('button');
     moreButton.setAttribute('data-test', 'smartSlideLinkMoreButton');

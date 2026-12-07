@@ -63,6 +63,8 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
         : intlMessages.linksWindowLabel.defaultMessage as string}
       className="smart-slide-link-window"
       onKeyDown={moveFocus}
+      // The client makes the whole window draggable: a drag from an item would end in a click.
+      onMouseDown={(event) => event.stopPropagation()}
     >
       {links.map((link, index) => {
         const { label, site } = buildToolbarButtonLabelParts(link);
@@ -79,7 +81,7 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
               data-test={buildLinksWindowItemDataTest(index)}
               onClick={() => {
                 openSmartSlideLink(link);
-                onClose(false);
+                onClose(true);
               }}
             >
               <span className="smart-slide-link-window__label">{label}</span>
