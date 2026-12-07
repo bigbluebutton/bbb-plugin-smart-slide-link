@@ -248,13 +248,23 @@ export function getLinksWindowPosition(
  * the presenter cannot see, so the real destination is always shown next to it. `host` is the
  * parser's form of the host, so look-alike international names show as punycode. The text is
  * at most MAX_BUTTON_TEXT_LENGTH characters: a long host is shortened from the left, keeping
- * the domain it belongs to, and the label gets the room left.
+ * the domain it belongs to, and the label gets the room left. The two parts are returned apart,
+ * label and ` ↗ <host>`, so the floating window can cut a long label and still show the site.
  */
-export function buildToolbarButtonLabel({ url, label }: SmartSlideLink): string {
+export function buildToolbarButtonLabelParts({ url, label }: SmartSlideLink): {
+  label: string;
+  site: string;
+} {
   const host = truncateStart(new URL(url).host, MAX_HOST_LENGTH);
-  const separator = ` ${EXTERNAL_LINK_SEPARATOR} `;
-  const labelRoom = MAX_BUTTON_TEXT_LENGTH - Array.from(host).length - separator.length;
-  return `${truncateEnd(label, labelRoom)}${separator}${host}`;
+  const site = ` ${EXTERNAL_LINK_SEPARATOR} ${host}`;
+  const labelRoom = MAX_BUTTON_TEXT_LENGTH - Array.from(site).length;
+  return { label: truncateEnd(label, labelRoom), site };
+}
+
+/** The text of buildToolbarButtonLabelParts in one string. */
+export function buildToolbarButtonLabel(link: SmartSlideLink): string {
+  const { label, site } = buildToolbarButtonLabelParts(link);
+  return `${label}${site}`;
 }
 
 /**

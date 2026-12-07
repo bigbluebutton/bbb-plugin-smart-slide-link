@@ -5,7 +5,7 @@ import intlMessages from '../smart-slide-link/intl-messages';
 import {
   buildLinksWindowItemDataTest,
   buildLinkTooltip,
-  buildToolbarButtonLabel,
+  buildToolbarButtonLabelParts,
   openSmartSlideLink,
 } from '../smart-slide-link/service';
 import { LinksWindowProps } from './types';
@@ -64,26 +64,31 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
       className="smart-slide-link-window"
       onKeyDown={moveFocus}
     >
-      {links.map((link, index) => (
+      {links.map((link, index) => {
+        const { label, site } = buildToolbarButtonLabelParts(link);
         // A slide can list the same link twice, and the list does not change while it is open.
-        // eslint-disable-next-line react/no-array-index-key
-        <li key={index} role="none">
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={-1}
-            className="smart-slide-link-window__item"
-            title={buildLinkTooltip(link, intl)}
-            data-test={buildLinksWindowItemDataTest(index)}
-            onClick={() => {
-              openSmartSlideLink(link);
-              onClose(false);
-            }}
-          >
-            {buildToolbarButtonLabel(link)}
-          </button>
-        </li>
-      ))}
+        return (
+          // eslint-disable-next-line react/no-array-index-key
+          <li key={index} role="none">
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className="smart-slide-link-window__item"
+              title={buildLinkTooltip(link, intl)}
+              data-test={buildLinksWindowItemDataTest(index)}
+              onClick={() => {
+                openSmartSlideLink(link);
+                onClose(false);
+              }}
+            >
+              <span className="smart-slide-link-window__label">{label}</span>
+              {/* The site never shrinks: a long label is cut, the destination stays visible. */}
+              <span className="smart-slide-link-window__site">{site}</span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

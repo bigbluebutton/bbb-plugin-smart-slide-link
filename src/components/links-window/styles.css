@@ -14,7 +14,7 @@
 
 .smart-slide-link-window__item {
   box-sizing: border-box;
-  display: block;
+  display: flex;
   width: 100%;
   height: 32px;
   padding: 0 12px;
@@ -27,8 +27,20 @@
   line-height: 32px;
   text-align: left;
   white-space: nowrap;
-  text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.smart-slide-link-window__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* " ↗ host": always shown whole, the label gives way. */
+.smart-slide-link-window__site {
+  flex: none;
+  white-space: pre;
 }
 
 .smart-slide-link-window__item:hover,

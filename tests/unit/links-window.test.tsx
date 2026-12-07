@@ -29,6 +29,9 @@ describe('LinksWindow', () => {
     expect(items().map((item) => item.textContent)).toEqual([
       'Alpha ↗ a.example', 'Beta ↗ b.example', 'Gamma ↗ c.example',
     ]);
+    // The site is its own part of the item, so a long label is cut without hiding it.
+    expect(items()[0].querySelector('.smart-slide-link-window__site')?.textContent)
+      .toBe(' ↗ a.example');
     expect(items()[0].getAttribute('title')?.replace(/\u200B/g, ''))
       .toBe('Alpha — open https://a.example/ in a new tab');
   });
