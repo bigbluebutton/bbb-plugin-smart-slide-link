@@ -11,4 +11,8 @@ export const elements = {
   moreLinksButton: 'button[data-test="smartSlideLinkMoreButton"]',
   linksWindowItems: 'button[data-test^="smartSlideLinkWindowItem-"]',
   linksWindowItem: (index: number) => `button[data-test="smartSlideLinkWindowItem-${index}"]`,
+  // In presentation fullscreen those links are in the presentation options menu instead.
+  presentationOptionsButton: 'button[data-test="whiteboardOptionsButton"]',
+  presentationFullscreen: '[data-test="presentationFullscreen"]',
+  smartSlideLinkMenuItems: '[data-test^="smartSlideLinkMenuItem-"]',
 };

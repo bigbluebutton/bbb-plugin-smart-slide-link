@@ -4,7 +4,9 @@ import {
 } from 'vitest';
 import { Root } from 'react-dom/client';
 import { act, render, screen } from '@testing-library/react';
-import { BbbPluginSdk, FloatingWindow, PresentationToolbarButton } from 'bigbluebutton-html-plugin-sdk';
+import {
+  BbbPluginSdk, FloatingWindow, PresentationDropdownOption, PresentationToolbarButton,
+} from 'bigbluebutton-html-plugin-sdk';
 import { usePluginIntl } from '../../src/commons/hooks';
 import { useCurrentSlideText, useSmartSlideLinks } from '../../src/components/smart-slide-link/hooks';
 import SmartSlideLink from '../../src/components/smart-slide-link/component';
@@ -175,6 +177,54 @@ describe('SmartSlideLink', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
       rerender(<SmartSlideLink pluginUuid="test-uuid" />);
       expect(lastWindows()).toEqual([]);
+    });
+
+    describe('in presentation fullscreen', () => {
+      const setFullscreenElement = (element: Element | null) => act(() => {
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element });
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+      afterEach(() => {
+        delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
+      });
+
+      it('lists the links that do not fit in the presentation menu and closes the window', () => {
+        const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null);
+        vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+        render(<SmartSlideLink pluginUuid="test-uuid" />);
+        clickMoreButton();
+        expect(lastWindows()).toHaveLength(1);
+
+        // The client puts the presentation, not the page, in fullscreen.
+        setFullscreenElement(document.createElement('div'));
+        expect(lastWindows()).toEqual([]);
+        const menuItems = setPresentationDropdownItems.mock.calls.at(-1)?.[0];
+        expect(menuItems).toHaveLength(2);
+        expect(menuItems[0]).toMatchObject({
+          label: `L${MAX_TOOLBAR_LINKS} ↗ l${MAX_TOOLBAR_LINKS}.com`,
+          icon: 'external',
+          dataTest: 'smartSlideLinkMenuItem-0',
+        });
+        expect(PresentationDropdownOption).toHaveBeenCalledTimes(2);
+        menuItems[1].onClick();
+        expect(windowOpen).toHaveBeenLastCalledWith(`https://l${MAX_TOOLBAR_LINKS + 1}.com`, '_blank', 'noopener,noreferrer');
+
+        // "+N" opens no window that cannot be seen.
+        clickMoreButton();
+        expect(lastWindows()).toEqual([]);
+
+        setFullscreenElement(null);
+        expect(setPresentationDropdownItems).toHaveBeenLastCalledWith([]);
+      });
+
+      it('keeps the floating window when the whole page is in fullscreen', () => {
+        vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+        render(<SmartSlideLink pluginUuid="test-uuid" />);
+        setFullscreenElement(document.documentElement);
+        expect(setPresentationDropdownItems).toHaveBeenLastCalledWith([]);
+        clickMoreButton();
+        expect(lastWindows()).toHaveLength(1);
+      });
     });
 
     it('closes the window when the plugin unmounts', () => {

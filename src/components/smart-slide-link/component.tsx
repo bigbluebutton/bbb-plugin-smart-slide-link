@@ -5,14 +5,20 @@ import {
   BbbPluginSdk,
   FloatingWindow,
   PluginApi,
+  PresentationDropdownOption,
   PresentationToolbarButton,
 } from 'bigbluebutton-html-plugin-sdk';
 import { useDebugSetting, usePluginIntl, useUsageLogging } from '../../commons/hooks';
 import LinksWindow from '../links-window/component';
 import { useCurrentSlideText, useSmartSlideLinks } from './hooks';
-import { LINKS_WINDOW_DATA_TEST, MORE_LINKS_BUTTON_DATA_TEST } from './constants';
+import {
+  LINKS_WINDOW_DATA_TEST,
+  MENU_ITEM_ICON,
+  MORE_LINKS_BUTTON_DATA_TEST,
+} from './constants';
 import {
   buildLinkTooltip,
+  buildMenuItemDataTest,
   buildMoreLinksLabel,
   buildMoreLinksText,
   buildToolbarButtonDataTest,
@@ -27,6 +33,25 @@ const moreLinksButton = (): HTMLElement | null => document.querySelector(
   `[data-test="${MORE_LINKS_BUTTON_DATA_TEST}"]`,
 );
 
+/**
+ * Whether part of the page is in fullscreen, like the presentation. Floating windows are drawn
+ * outside of it, so they cannot be seen; the whole page in fullscreen does not count.
+ */
+const isPartInFullscreen = (): boolean => {
+  const element = document.fullscreenElement;
+  return !!element && element !== document.documentElement;
+};
+
+function useIsPartInFullscreen(): boolean {
+  const [inFullscreen, setInFullscreen] = useState(isPartInFullscreen);
+  useEffect(() => {
+    const update = () => setInFullscreen(isPartInFullscreen());
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+  return inFullscreen;
+}
+
 function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement | null {
   BbbPluginSdk.initialize(pluginUuid);
   const pluginApi: PluginApi = BbbPluginSdk.getPluginApi(pluginUuid);
@@ -37,6 +62,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
 
   const slideText = useCurrentSlideText(pluginApi);
   const links = useSmartSlideLinks(slideText);
+  const inFullscreen = useIsPartInFullscreen();
 
   const [isWindowOpen, setWindowOpen] = useState(false);
   const closeWindow = useCallback((returnFocus: boolean) => {
@@ -44,8 +70,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     if (returnFocus) moreLinksButton()?.focus();
   }, []);
 
-  // A new slide (or new links on it) closes the window.
-  useEffect(() => setWindowOpen(false), [links]);
+  // A new slide (or new links on it) closes the window, and so does entering or leaving
+  // fullscreen.
+  useEffect(() => setWindowOpen(false), [links, inFullscreen]);
 
   useEffect(() => {
     // Only the first links fit on the toolbar; the rest are listed in the floating window
@@ -69,13 +96,21 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
       }));
     }
     pluginApi.setPresentationToolbarItems(toolbarButtons);
-    // Earlier versions listed the extra links in the presentation menu: keep it empty.
-    pluginApi.setPresentationDropdownItems([]);
-  }, [links, intl, pluginApi]);
+    // In presentation fullscreen the floating window cannot be seen, so the links that do not
+    // fit on the toolbar are listed in the presentation options menu, which still opens there.
+    // Otherwise the menu is kept empty (earlier versions always listed them there).
+    pluginApi.setPresentationDropdownItems(inFullscreen ? overflow.map((link, index) => (
+      new PresentationDropdownOption({
+        label: buildToolbarButtonLabel(link),
+        icon: MENU_ITEM_ICON,
+        dataTest: buildMenuItemDataTest(index),
+        onClick: () => openSmartSlideLink(link),
+      }))) : []);
+  }, [links, intl, pluginApi, inFullscreen]);
 
   useEffect(() => {
     const { overflow } = splitToolbarLinks(links);
-    if (!isWindowOpen || overflow.length === 0) {
+    if (!isWindowOpen || overflow.length === 0 || inFullscreen) {
       pluginApi.setFloatingWindows([]);
       return undefined;
     }
@@ -99,7 +134,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
       },
     })]);
     return () => pluginApi.setFloatingWindows([]);
-  }, [isWindowOpen, links, intl, pluginApi, closeWindow]);
+  }, [isWindowOpen, links, intl, pluginApi, closeWindow, inFullscreen]);
 
   return null;
 }

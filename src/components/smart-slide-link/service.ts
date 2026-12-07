@@ -24,6 +24,7 @@ import {
   LINKS_WINDOW_ITEM_HEIGHT,
   LINKS_WINDOW_PADDING,
   LINKS_WINDOW_WIDTH,
+  MENU_ITEM_DATA_TEST_PREFIX,
   SESSION_TOKEN_PARAM,
   TOOLBAR_BUTTON_DATA_TEST_PREFIX,
   URL_BREAK_AFTER,
@@ -220,6 +221,10 @@ export function authenticateUrl(url: string, sessionToken: string | undefined): 
 
 export function buildToolbarButtonDataTest(index: number): string {
   return `${TOOLBAR_BUTTON_DATA_TEST_PREFIX}-${index}`;
+}
+
+export function buildMenuItemDataTest(index: number): string {
+  return `${MENU_ITEM_DATA_TEST_PREFIX}-${index}`;
 }
 
 export function buildLinksWindowItemDataTest(index: number): string {

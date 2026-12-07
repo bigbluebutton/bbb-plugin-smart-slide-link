@@ -31,9 +31,12 @@ BBB{"links": [
   up to at most 80 characters (the first link is always a button). A `+N` button ends the
   toolbar and opens a small window, above it, that lists the others in the same form and
   order; the window closes with Escape, Tab, a click outside it, a click on a link or a slide
-  change, and can be dragged. This keeps the slide controls on screen in a 1280px wide
-  window with the chat panel open; in narrower windows two long buttons can still push
-  them off screen.
+  change, and can be dragged. A long label is cut short in the window, never the site after
+  it, so the destination is always visible before clicking. In presentation fullscreen the
+  window would be hidden behind the presentation, so there it does not open and the other
+  links are listed in the presentation options menu instead. This keeps the slide controls
+  on screen in a 1280px wide window with the chat panel open; in narrower windows two long
+  buttons can still push them off screen.
 - Labels longer than 40 characters are cut short. Invisible, control and text-direction
   characters are removed from labels, and so are arrows and dashes, so a label cannot
   imitate the `↗ site` part of the button or the `— open url` part of its tooltip.

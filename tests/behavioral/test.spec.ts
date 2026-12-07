@@ -100,6 +100,16 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await newTab.close();
     await context.unroute(link.url);
     await modPage.wasRemoved(e.linksWindowItems, 'opening a link should close the window');
+
+    // The window cannot be seen over the presentation in fullscreen: the presentation options
+    // menu lists those links there.
+    await modPage.getLocator(e.presentationOptionsButton).click();
+    await modPage.getLocator(e.presentationFullscreen).click();
+    await modPage.getLocator(e.presentationOptionsButton).click();
+    await expect(modPage.getLocator(e.smartSlideLinkMenuItems)).toHaveCount(windowLinks.length);
+    await modPage.hasText(e.smartSlideLinkMenuItems, windowLinks[0].label, 'should list the other links in the menu');
+    await modPage.page.keyboard.press('Escape');
+    await modPage.page.evaluate(() => document.exitFullscreen());
   });
 
   test('should restore the buttons when going back to a slide with links', async () => {

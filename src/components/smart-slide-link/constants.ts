@@ -47,6 +47,10 @@ export const TOOLBAR_BUTTON_DATA_TEST_PREFIX = 'smartSlideLinkButton';
 // window it opens with those links.
 export const MORE_LINKS_BUTTON_DATA_TEST = 'smartSlideLinkMoreButton';
 export const LINKS_WINDOW_DATA_TEST = 'smartSlideLinkWindow';
+// In presentation fullscreen, where the floating window cannot be seen, those links are
+// presentation options menu items instead.
+export const MENU_ITEM_DATA_TEST_PREFIX = 'smartSlideLinkMenuItem';
+export const MENU_ITEM_ICON = 'external';
 export const LINKS_WINDOW_ITEM_DATA_TEST_PREFIX = 'smartSlideLinkWindowItem';
 // Sizes of the floating window, in pixels. They match links-window/styles.css: the window
 // is placed before it renders, so its height is worked out from them.
