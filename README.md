@@ -106,12 +106,10 @@ About `trustedHostnames`:
 
 - A configured list **replaces** the default one; it is not added to it. An empty list
   (`trustedHostnames: []`) trusts no site, so every button shows the site it opens.
-- Entries are hostnames: `example.com` and `*.example.com` both mean `example.com` and every
-  subdomain of it. In the YAML file the `*.` form must be quoted (`- "*.example.com"`): an
-  unquoted `*` starts a YAML alias and makes the whole file invalid. An entry is compared
-  with whole parts of the link's hostname, so `example.com` never matches `evilexample.com`
-  or `example.com.evil.example`. Entries with a scheme, port, path or credentials are
-  ignored and reported in the debug log. A value that is not a list trusts no site and is
+- Entries are hostnames: `example.com` means `example.com` and every subdomain of it. An
+  entry is compared with whole parts of the link's hostname, so `example.com` never matches
+  `evilexample.com` or `example.com.evil.example`. Entries with a scheme, port, path,
+  credentials or a wildcard (`*.example.com`) are ignored and reported in the debug log. A value that is not a list trusts no site and is
   logged as an error.
 - Showing the site is what protects the presenter from a link whose label says one thing and
   whose url goes somewhere else. Only list sites you trust completely: a trusted site with an

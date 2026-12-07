@@ -215,18 +215,18 @@ export function authenticateUrl(url: string, sessionToken: string | undefined): 
 }
 
 // Characters a trusted hostname entry cannot have: it names a host, not a url, a port, a
-// path, credentials or a pattern (only a leading "*." is accepted, as "every subdomain").
+// path, credentials or a pattern.
 const INVALID_HOSTNAME_ENTRY_CHARS = /[/\\:@*?#[\]\s]/;
 
 /**
  * Returns a `trustedHostnames` entry as a hostname in the parser's form (lowercase, punycode,
- * no trailing dot), or null when it is not a hostname. "*.example.com", ".example.com" and
- * "example.com." all read as "example.com".
+ * no trailing dot), or null when it is not a hostname: "example.com." reads as "example.com",
+ * and "*.example.com" or ".example.com" are not hostnames.
  */
 export function normalizeTrustedHostname(entry: unknown): string | null {
   if (typeof entry !== 'string') return null;
-  const name = entry.trim().toLowerCase().replace(/^\*?\./, '').replace(/\.$/, '');
-  if (!name || INVALID_HOSTNAME_ENTRY_CHARS.test(name)) return null;
+  const name = entry.trim().toLowerCase().replace(/\.$/, '');
+  if (!name || name.startsWith('.') || INVALID_HOSTNAME_ENTRY_CHARS.test(name)) return null;
   try {
     return new URL(`http://${name}`).hostname.replace(/\.$/, '') || null;
   } catch {
@@ -246,8 +246,7 @@ export function normalizeTrustedHostnames(entries: unknown[]): string[] {
  * labels of the parsed hostname (no port, no credentials, no trailing dot), so
  * "evilbigbluebutton.com" or "bigbluebutton.com.evil.example" never match "bigbluebutton.com".
  */
-export function isTrustedHostname(url: string, trustedHostnames: string[]): boolean {
-  if (trustedHostnames.length === 0) return false;
+export function isTrustedUrl(url: string, trustedHostnames: string[]): boolean {
   const host = new URL(url).hostname.replace(/\.$/, '');
   return trustedHostnames.some((trusted) => host === trusted || host.endsWith(`.${trusted}`));
 }
@@ -271,9 +270,9 @@ export function buildMenuItemDataTest(index: number): string {
  */
 export function buildToolbarButtonLabel(
   { url, label }: SmartSlideLink,
-  trustedHostnames: string[] = [],
+  trustedHostnames: string[],
 ): string {
-  if (isTrustedHostname(url, trustedHostnames)) return label;
+  if (isTrustedUrl(url, trustedHostnames)) return label;
   const host = truncateStart(new URL(url).host, MAX_HOST_LENGTH);
   const separator = ` ${EXTERNAL_LINK_SEPARATOR} `;
   const labelRoom = MAX_BUTTON_TEXT_LENGTH - Array.from(host).length - separator.length;
@@ -286,7 +285,7 @@ export function buildToolbarButtonLabel(
  * texts add up to at most MAX_TOOLBAR_TEXT_LENGTH characters (the first link always fits);
  * from the first link that does not fit on, every link goes to the menu, keeping the order.
  */
-export function splitToolbarLinks(links: SmartSlideLink[], trustedHostnames: string[] = []): {
+export function splitToolbarLinks(links: SmartSlideLink[], trustedHostnames: string[]): {
   toolbar: SmartSlideLink[];
   menu: SmartSlideLink[];
 } {
