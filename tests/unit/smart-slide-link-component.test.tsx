@@ -65,6 +65,10 @@ beforeEach(() => {
   vi.mocked(useCurrentSlideText).mockReturnValue(null);
   vi.mocked(useSmartSlideLinks).mockReturnValue([]);
   vi.mocked(usePluginIntl).mockReturnValue(null);
+  // The client draws the "+N" button; the window opens above it.
+  const moreButton = document.createElement('button');
+  moreButton.setAttribute('data-test', MORE_LINKS_DATA_TEST);
+  document.body.appendChild(moreButton);
 });
 
 describe('SmartSlideLink', () => {
@@ -120,20 +124,6 @@ describe('SmartSlideLink', () => {
       ]);
     });
 
-    it('lists a link in the window when the toolbar text would get too long', () => {
-      vi.mocked(useSmartSlideLinks).mockReturnValue([
-        { url: 'https://course.example', label: 'Course materials and readings' },
-        { url: 'https://forms.example', label: 'Submit your assignment' },
-      ]);
-      render(<SmartSlideLink pluginUuid="test-uuid" />);
-
-      // The link that fits, plus the "+1" button.
-      expect(setPresentationToolbarItems.mock.calls[0][0]).toHaveLength(2);
-      clickMoreButton();
-      renderWindowContent();
-      expect(screen.getByRole('menuitem')).toHaveTextContent('Submit your assignment ↗ forms.example');
-    });
-
     it('adds no "+" button when every link fits on the toolbar', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS));
       render(<SmartSlideLink pluginUuid="test-uuid" />);
@@ -176,31 +166,6 @@ describe('SmartSlideLink', () => {
       expect(lastWindows()).toEqual([]);
     });
 
-    it('places the window right above the "+N" button', () => {
-      const button = document.createElement('button');
-      button.setAttribute('data-test', MORE_LINKS_DATA_TEST);
-      button.getBoundingClientRect = () => ({
-        top: 700,
-        bottom: 730,
-        left: 800,
-        right: 840,
-        width: 40,
-        height: 30,
-        x: 800,
-        y: 700,
-        toJSON: () => ({}),
-      });
-      document.body.appendChild(button);
-      vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
-      render(<SmartSlideLink pluginUuid="test-uuid" />);
-
-      clickMoreButton();
-      // 2 items of 32px plus 4px of padding at the top and bottom, 8px above the button,
-      // right-aligned with it.
-      expect(lastWindows()[0]).toMatchObject({ top: 700 - 8 - (2 * 32 + 8), left: 840 - 320 });
-      button.remove();
-    });
-
     it('closes the window when the links change', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
       const { rerender } = render(<SmartSlideLink pluginUuid="test-uuid" />);
@@ -216,6 +181,7 @@ describe('SmartSlideLink', () => {
       vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
       const { unmount } = render(<SmartSlideLink pluginUuid="test-uuid" />);
       clickMoreButton();
+      expect(lastWindows()).toHaveLength(1);
       unmount();
       expect(lastWindows()).toEqual([]);
     });

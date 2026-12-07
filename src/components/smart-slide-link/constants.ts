@@ -53,7 +53,7 @@ export const LINKS_WINDOW_ITEM_DATA_TEST_PREFIX = 'smartSlideLinkWindowItem';
 export const LINKS_WINDOW_WIDTH = 320;
 export const LINKS_WINDOW_ITEM_HEIGHT = 32;
 export const LINKS_WINDOW_PADDING = 4;
-// Space between the window and the "+N" button (or the page edge, without the button).
+// Space between the window and the "+N" button.
 export const LINKS_WINDOW_GAP = 8;
 
 export const SESSION_TOKEN_PARAM = 'sessionToken';

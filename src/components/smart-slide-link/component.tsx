@@ -81,11 +81,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     }
     // TODO: replace this floating window with a native presentation toolbar dropdown once the
     // plugin SDK offers one.
-    const { top, left } = getLinksWindowPosition(
-      moreLinksButton()?.getBoundingClientRect() ?? null,
-      overflow.length,
-      { width: window.innerWidth, height: window.innerHeight },
-    );
+    const anchor = moreLinksButton()?.getBoundingClientRect();
+    if (!anchor) return undefined;
+    const { top, left } = getLinksWindowPosition(anchor, overflow.length);
     pluginApi.setFloatingWindows([new FloatingWindow({
       top,
       left,

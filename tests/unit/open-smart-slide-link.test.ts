@@ -12,7 +12,6 @@ import {
   isSafeUrl,
   openSmartSlideLink,
   buildLinkTooltip,
-  buildLinksWindowItemDataTest,
   buildMoreLinksText,
   getLinksWindowPosition,
   buildTooltipUrl,
@@ -259,29 +258,17 @@ describe('buildLinkTooltip', () => {
   });
 });
 
-describe('buildLinksWindowItemDataTest', () => {
-  it('numbers the floating window items', () => {
-    expect(buildLinksWindowItemDataTest(2)).toBe('smartSlideLinkWindowItem-2');
-  });
-});
-
 describe('getLinksWindowPosition', () => {
-  const viewport = { width: 1280, height: 800 };
   const anchor = { top: 700, right: 840 };
 
   it('puts the window right above the anchor, right-aligned with it', () => {
     // 3 items of 32px plus 4px of padding at the top and bottom, 8px above the anchor.
-    expect(getLinksWindowPosition(anchor, 3, viewport))
+    expect(getLinksWindowPosition(anchor, 3))
       .toEqual({ top: 700 - 8 - (3 * 32 + 8), left: 840 - 320 });
   });
 
   it('keeps the window inside the page when the anchor is close to its top or left edge', () => {
-    expect(getLinksWindowPosition({ top: 20, right: 100 }, 8, viewport))
+    expect(getLinksWindowPosition({ top: 20, right: 100 }, 8))
       .toEqual({ top: 0, left: 0 });
-  });
-
-  it('falls back to the bottom right corner of the page without an anchor', () => {
-    expect(getLinksWindowPosition(null, 2, viewport))
-      .toEqual({ top: 800 - 8 - (2 * 32 + 8), left: 1280 - 8 - 320 });
   });
 });

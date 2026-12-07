@@ -228,21 +228,17 @@ export function buildLinksWindowItemDataTest(index: number): string {
 
 /**
  * Where the floating window with `itemCount` links goes: right above the "+N" button
- * (`anchor`, its page rectangle) and right-aligned with it, like a dropdown that opens upwards,
- * or at the bottom right corner of the page without the button. It never starts outside the
- * page's top or left edge.
+ * (`anchor`, its page rectangle) and right-aligned with it, like a dropdown that opens upwards.
+ * It never starts outside the page's top or left edge.
  */
 export function getLinksWindowPosition(
-  anchor: { top: number; right: number } | null,
+  anchor: { top: number; right: number },
   itemCount: number,
-  viewport: { width: number; height: number },
 ): { top: number; left: number } {
   const height = itemCount * LINKS_WINDOW_ITEM_HEIGHT + 2 * LINKS_WINDOW_PADDING;
-  const bottom = anchor ? anchor.top : viewport.height;
-  const right = anchor ? anchor.right : viewport.width - LINKS_WINDOW_GAP;
   return {
-    top: Math.max(0, bottom - LINKS_WINDOW_GAP - height),
-    left: Math.max(0, right - LINKS_WINDOW_WIDTH),
+    top: Math.max(0, anchor.top - LINKS_WINDOW_GAP - height),
+    left: Math.max(0, anchor.right - LINKS_WINDOW_WIDTH),
   };
 }
 
