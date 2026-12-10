@@ -6,9 +6,11 @@
   /* 3px + the 1px border = LINKS_WINDOW_PADDING. */
   padding: 3px 0;
   list-style: none;
-  background: #fff;
-  border: 1px solid #d0d5dd;
+  /* The client's theme variables, with the plugin's own colours when a server defines none. */
+  background: var(--color-white, #fff);
+  border: 1px solid var(--color-border, #d0d5dd);
   border-radius: 8px;
+  /* The client has no theme variable for shadows. */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
@@ -21,7 +23,7 @@
   overflow: hidden;
   border: 0;
   background: transparent;
-  color: #1c2025;
+  color: var(--color-text, #1c2025);
   font: inherit;
   font-size: 13px;
   line-height: 32px;
@@ -45,5 +47,5 @@
 
 .smart-slide-link-window__item:hover,
 .smart-slide-link-window__item:focus-visible {
-  background: #eef2f7;
+  background: var(--list-item-bg-hover, #eef2f7);
 }
