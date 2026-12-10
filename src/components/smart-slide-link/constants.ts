@@ -46,6 +46,8 @@ export const TOOLBAR_BUTTON_DATA_TEST_PREFIX = 'smartSlideLinkButton';
 // The "+N" button that ends the toolbar when some links do not fit on it, and the floating
 // window it opens with those links.
 export const MORE_LINKS_BUTTON_DATA_TEST = 'smartSlideLinkMoreButton';
+// Frames to wait for the client to draw "+N" after it is registered, to give it the focus back.
+export const MORE_LINKS_BUTTON_FOCUS_MAX_FRAMES = 30;
 export const LINKS_WINDOW_DATA_TEST = 'smartSlideLinkWindow';
 // In presentation fullscreen, where the floating window cannot be seen, those links are
 // presentation options menu items instead.

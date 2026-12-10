@@ -88,6 +88,15 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await modPage.wasRemoved(e.linksWindowItems, 'Tab should close the window');
     await expect(modPage.getLocator(e.moreLinksButton)).toBeFocused();
 
+    // A resize closes the window on its own: the focus that was in it goes back to "+N".
+    await modPage.getLocator(e.moreLinksButton).press('Enter');
+    await expect(modPage.getLocator(e.linksWindowItem(0))).toBeFocused();
+    const viewport = modPage.page.viewportSize()!;
+    await modPage.page.setViewportSize({ width: viewport.width - 80, height: viewport.height });
+    await modPage.wasRemoved(e.linksWindowItems, 'a resize should close the window');
+    await expect(modPage.getLocator(e.moreLinksButton)).toBeFocused();
+    await modPage.page.setViewportSize(viewport);
+
     const [link] = windowLinks;
     await context.route(link.url, (route) => route.fulfill({ status: 200, body: 'ok' }));
     await modPage.getLocator(e.moreLinksButton).click();

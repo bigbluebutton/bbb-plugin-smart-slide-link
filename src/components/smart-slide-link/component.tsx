@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
 import * as ReactDOM from 'react-dom/client';
 import {
   BbbPluginSdk,
@@ -15,6 +17,7 @@ import {
   LINKS_WINDOW_DATA_TEST,
   MENU_ITEM_ICON,
   MORE_LINKS_BUTTON_DATA_TEST,
+  MORE_LINKS_BUTTON_FOCUS_MAX_FRAMES,
 } from './constants';
 import {
   buildLinkTooltip,
@@ -32,6 +35,14 @@ import { SmartSlideLinkProps } from './types';
 const moreLinksButton = (): HTMLElement | null => document.querySelector(
   `[data-test="${MORE_LINKS_BUTTON_DATA_TEST}"]`,
 );
+
+// Whether the focus is in the links window, or nowhere: when the client removes the window,
+// the focus that was in it falls to the body.
+const isFocusInLinksWindow = (): boolean => {
+  const active = document.activeElement;
+  return !active || active === document.body
+    || !!document.querySelector(`[data-test="${LINKS_WINDOW_DATA_TEST}"]`)?.contains(active);
+};
 
 /**
  * Whether part of the page is in fullscreen, like the presentation. Floating windows are drawn
@@ -65,22 +76,53 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   const inFullscreen = useIsPartInFullscreen();
 
   const [isWindowOpen, setWindowOpen] = useState(false);
+  const isWindowOpenRef = useRef(isWindowOpen);
+  isWindowOpenRef.current = isWindowOpen;
   const closeWindow = useCallback((returnFocus: boolean) => {
     setWindowOpen(false);
     if (returnFocus) moreLinksButton()?.focus();
   }, []);
 
+  // When the window closes on its own with the focus in it, the focus goes back to "+N", once
+  // the toolbar has one again (see the effect below), so keyboard users keep their place.
+  const focusReturnPending = useRef(false);
+  const closeOnItsOwn = useCallback(() => {
+    if (isWindowOpenRef.current && isFocusInLinksWindow()) focusReturnPending.current = true;
+    setWindowOpen(false);
+  }, []);
+
   // A new slide (or new links on it) closes the window, and so does entering or leaving
   // fullscreen.
-  useEffect(() => setWindowOpen(false), [links, inFullscreen]);
+  useEffect(closeOnItsOwn, [links, inFullscreen, closeOnItsOwn]);
 
   // Its position is worked out when it opens, so resizing the page closes it.
   useEffect(() => {
     if (!isWindowOpen) return undefined;
-    const close = () => setWindowOpen(false);
-    window.addEventListener('resize', close);
-    return () => window.removeEventListener('resize', close);
-  }, [isWindowOpen]);
+    window.addEventListener('resize', closeOnItsOwn);
+    return () => window.removeEventListener('resize', closeOnItsOwn);
+  }, [isWindowOpen, closeOnItsOwn]);
+
+  useEffect(() => {
+    // A new slide's text is still loading: its "+N", if any, comes with it.
+    if (!focusReturnPending.current || isWindowOpen || slideText === null) return undefined;
+    focusReturnPending.current = false;
+    if (splitToolbarLinks(links).overflow.length === 0 || inFullscreen) return undefined;
+    // The client draws "+N" a few frames after it is registered. The focus moves only if it is
+    // still where the window left it.
+    let frame = 0;
+    let framesLeft = MORE_LINKS_BUTTON_FOCUS_MAX_FRAMES;
+    const focusMoreLinksButton = () => {
+      const button = moreLinksButton();
+      if (button) {
+        if (isFocusInLinksWindow()) button.focus();
+      } else if (framesLeft > 0) {
+        framesLeft -= 1;
+        frame = requestAnimationFrame(focusMoreLinksButton);
+      }
+    };
+    focusMoreLinksButton();
+    return () => cancelAnimationFrame(frame);
+  }, [isWindowOpen, slideText, links, inFullscreen]);
 
   useEffect(() => {
     // Only the first links fit on the toolbar; the rest are listed in the floating window
@@ -99,7 +141,11 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
         label: buildMoreLinksLabel(overflow.length),
         tooltip: buildMoreLinksText(overflow.length, intl),
         dataTest: MORE_LINKS_BUTTON_DATA_TEST,
-        onClick: () => setWindowOpen((open) => !open),
+        onClick: () => {
+          // Opening the window again cancels a focus return left by an earlier close.
+          focusReturnPending.current = false;
+          setWindowOpen((open) => !open);
+        },
         style: {},
       }));
     }
@@ -128,7 +174,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     // opens a menu.
     const anchor = moreLinksButton()?.getBoundingClientRect();
     if (!anchor) {
-      setWindowOpen(false);
+      closeOnItsOwn();
       return undefined;
     }
     const { top, left } = getLinksWindowPosition(anchor, overflow.length);
@@ -151,7 +197,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
       },
     })]);
     return () => pluginApi.setFloatingWindows([]);
-  }, [isWindowOpen, links, intl, pluginApi, closeWindow, inFullscreen]);
+  }, [isWindowOpen, links, intl, pluginApi, closeWindow, closeOnItsOwn, inFullscreen]);
 
   return null;
 }

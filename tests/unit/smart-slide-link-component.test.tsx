@@ -190,6 +190,83 @@ describe('SmartSlideLink', () => {
       expect(lastWindows()).toEqual([]);
     });
 
+    describe('focus when the window closes on its own', () => {
+      // The client draws the window in an element of the page that carries its data-test.
+      const openWindowWithFocusInIt = () => {
+        clickMoreButton();
+        const element = renderWindowContent();
+        element.setAttribute('data-test', 'smartSlideLinkWindow');
+        expect(document.activeElement).toBe(screen.getAllByRole('menuitem')[0]);
+        return element;
+      };
+      const moreButton = () => document.querySelector(`[data-test="${MORE_LINKS_DATA_TEST}"]`);
+      const nextFrames = (count: number) => act(async () => {
+        for (let i = 0; i < count; i += 1) {
+          // eslint-disable-next-line no-await-in-loop
+          await new Promise((resolve) => { requestAnimationFrame(resolve); });
+        }
+      });
+
+      beforeEach(() => {
+        vi.mocked(useCurrentSlideText).mockReturnValue('slide text');
+        vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 2));
+      });
+
+      it('gives it back to "+N" on a resize, while the window is still in the page', () => {
+        render(<SmartSlideLink pluginUuid="test-uuid" />);
+        openWindowWithFocusInIt();
+
+        act(() => { window.dispatchEvent(new Event('resize')); });
+        expect(document.activeElement).toBe(moreButton());
+      });
+
+      it('gives it to the new "+N" once the next slide\'s text has loaded', async () => {
+        const { rerender } = render(<SmartSlideLink pluginUuid="test-uuid" />);
+        const windowElement = openWindowWithFocusInIt();
+
+        // A new slide: its text is fetched first, so the links empty and the client removes the
+        // window and "+N" together.
+        vi.mocked(useCurrentSlideText).mockReturnValue(null);
+        vi.mocked(useSmartSlideLinks).mockReturnValue([]);
+        rerender(<SmartSlideLink pluginUuid="test-uuid" />);
+        windowElement.remove();
+        moreButton()?.remove();
+        expect(document.activeElement).toBe(document.body);
+        await nextFrames(12);
+
+        vi.mocked(useCurrentSlideText).mockReturnValue('next slide text');
+        vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
+        rerender(<SmartSlideLink pluginUuid="test-uuid" />);
+        await nextFrames(2);
+        const newMoreButton = document.createElement('button');
+        newMoreButton.setAttribute('data-test', MORE_LINKS_DATA_TEST);
+        document.body.appendChild(newMoreButton);
+        await nextFrames(2);
+        expect(document.activeElement).toBe(newMoreButton);
+      });
+
+      it('leaves it where the user moved it', () => {
+        render(<SmartSlideLink pluginUuid="test-uuid" />);
+        openWindowWithFocusInIt();
+        const input = document.createElement('input');
+        document.body.appendChild(input);
+        input.focus();
+
+        act(() => { window.dispatchEvent(new Event('resize')); });
+        expect(document.activeElement).toBe(input);
+      });
+
+      it('does not move it when the window was not open', () => {
+        const { rerender } = render(<SmartSlideLink pluginUuid="test-uuid" />);
+        expect(document.activeElement).toBe(document.body);
+
+        vi.mocked(useCurrentSlideText).mockReturnValue('next slide text');
+        vi.mocked(useSmartSlideLinks).mockReturnValue(linksOf(MAX_TOOLBAR_LINKS + 3));
+        rerender(<SmartSlideLink pluginUuid="test-uuid" />);
+        expect(document.activeElement).toBe(document.body);
+      });
+    });
+
     describe('in presentation fullscreen', () => {
       const setFullscreenElement = (element: Element | null) => act(() => {
         Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: element });
