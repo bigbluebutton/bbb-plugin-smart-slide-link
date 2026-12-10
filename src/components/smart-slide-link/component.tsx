@@ -123,7 +123,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
       return undefined;
     }
     // TODO: replace this floating window with a native presentation toolbar dropdown once the
-    // plugin SDK offers one.
+    // plugin SDK offers one. That dropdown should also give "+N" aria-haspopup and aria-expanded:
+    // the SDK's toolbar button cannot set them today, so screen readers are not told that "+N"
+    // opens a menu.
     const anchor = moreLinksButton()?.getBoundingClientRect();
     if (!anchor) {
       setWindowOpen(false);
