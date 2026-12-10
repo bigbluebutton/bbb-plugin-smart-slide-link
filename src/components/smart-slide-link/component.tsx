@@ -83,8 +83,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     if (returnFocus) moreLinksButton()?.focus();
   }, []);
 
-  // When the window closes on its own with the focus in it, the focus goes back to "+N", once
-  // the toolbar has one again (see the effect below), so keyboard users keep their place.
+  // When the window closes on its own with the focus in it, on a resize or a new slide, the focus
+  // goes back to "+N", so keyboard users keep their place: on a new slide, once its text has
+  // loaded and only if it has a "+N" (see the effect below). Presentation fullscreen has no "+N".
   const focusReturnPending = useRef(false);
   const closeOnItsOwn = useCallback(() => {
     if (isWindowOpenRef.current && isFocusInLinksWindow()) focusReturnPending.current = true;
