@@ -25,7 +25,7 @@
   font: inherit;
   font-size: 13px;
   line-height: 32px;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   cursor: pointer;
 }
