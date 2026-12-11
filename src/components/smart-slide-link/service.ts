@@ -263,16 +263,17 @@ export function buildMenuItemDataTest(index: number): string {
  * Label of a link's toolbar button or menu item: the slide's label followed by the site the
  * link opens. The label is written by whoever authored the slide, possibly in text the
  * presenter cannot see, so the real destination is shown next to it, unless the link's host
- * is a trusted hostname: then only the label is shown (already at most MAX_LABEL_LENGTH
- * characters). `host` is the parser's form of the host, so look-alike international names
- * show as punycode. The text is at most MAX_BUTTON_TEXT_LENGTH characters: a long host is
- * shortened from the left, keeping the domain it belongs to, and the label gets the room left.
+ * is a trusted hostname: then only the site is left out, and the arrow stays, as the only
+ * sign that the button leaves the meeting. `host` is the parser's form of the host, so
+ * look-alike international names show as punycode. The text is at most MAX_BUTTON_TEXT_LENGTH
+ * characters: a long host is shortened from the left, keeping the domain it belongs to, and the
+ * label gets the room left.
  */
 export function buildToolbarButtonLabel(
   { url, label }: SmartSlideLink,
   trustedHostnames: string[],
 ): string {
-  if (isTrustedUrl(url, trustedHostnames)) return label;
+  if (isTrustedUrl(url, trustedHostnames)) return `${label} ${EXTERNAL_LINK_SEPARATOR}`;
   const host = truncateStart(new URL(url).host, MAX_HOST_LENGTH);
   const separator = ` ${EXTERNAL_LINK_SEPARATOR} `;
   const labelRoom = MAX_BUTTON_TEXT_LENGTH - Array.from(host).length - separator.length;

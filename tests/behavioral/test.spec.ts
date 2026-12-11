@@ -76,7 +76,7 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
 
     await goToSlide(modPage, SLIDES.trustedSites.number);
 
-    await expect(modPage.getLocator(e.smartSlideLinkButton(0))).toHaveText(trusted.label);
+    await expect(modPage.getLocator(e.smartSlideLinkButton(0))).toHaveText(`${trusted.label} ↗`);
     await expect(modPage.getLocator(e.smartSlideLinkButton(1)))
       .toHaveText(`${untrusted.label} ↗ ${untrusted.host}`);
     // The tooltip still tells where the trusted link goes.

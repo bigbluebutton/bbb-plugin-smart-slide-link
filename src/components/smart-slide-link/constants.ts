@@ -29,7 +29,7 @@ export const LABEL_ELLIPSIS = '…';
 // Shown between a button's label and the site it opens, to mark it as an external link.
 export const EXTERNAL_LINK_SEPARATOR = '↗';
 
-// Sites whose links show only their label, without the site: the default of the
+// Sites whose links show their label and `↗`, without the site: the default of the
 // `trustedHostnames` setting. Each entry also covers its subdomains.
 export const DEFAULT_TRUSTED_HOSTNAMES = ['bigbluebutton.com', 'bigbluebutton.org', 'blindsidenetworks.com'];
 

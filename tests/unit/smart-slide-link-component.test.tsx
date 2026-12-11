@@ -246,7 +246,7 @@ describe('SmartSlideLink', () => {
 });
 
 describe('SmartSlideLink with trusted hostnames', () => {
-  it('shows only the label of trusted links, on the toolbar and in the menu', () => {
+  it('shows the label and the arrow, without the site, for trusted links, on the toolbar and in the menu', () => {
     vi.mocked(useTrustedHostnames).mockReturnValue(['bigbluebutton.org']);
     vi.mocked(useSmartSlideLinks).mockReturnValue([
       { url: 'https://docs.bigbluebutton.org/x', label: 'Docs' },
@@ -255,8 +255,8 @@ describe('SmartSlideLink with trusted hostnames', () => {
     ]);
     render(<SmartSlideLink pluginUuid="test-uuid" />);
 
-    expect(buttonProps(0)).toMatchObject({ label: 'Docs' });
+    expect(buttonProps(0)).toMatchObject({ label: 'Docs ↗' });
     expect(buttonProps(1)).toMatchObject({ label: 'Other ↗ example.com' });
-    expect(optionProps(0)).toMatchObject({ label: 'Site' });
+    expect(optionProps(0)).toMatchObject({ label: 'Site ↗' });
   });
 });

@@ -28,11 +28,11 @@ BBB{"links": [
   button's tooltip shows the whole label and the url, e.g. `Open docs — open
   https://example.com/docs in a new tab`, with the url cut short past 200 characters (never
   inside the scheme and host) and wrapped after `/ ? & =`.
-- Links to a trusted site show only their label, without the `↗ site` part. By default
+- Links to a trusted site show their label and the `↗`, without the site. By default
   the trusted sites are `bigbluebutton.com`, `bigbluebutton.org` and `blindsidenetworks.com`
   and their subdomains; the `trustedHostnames` setting changes the list (see below). A
   toolbar button's tooltip still shows the full url, but the entries in the presentation's
-  options menu have no tooltip, so a trusted link listed there shows only its label.
+  options menu have no tooltip, so a trusted link listed there shows no destination.
 - A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add
   up to at most 80 characters (the first link is always a button); the others are listed,
   in the same form and order, in the presentation's options menu, and a `+N` button at the
@@ -87,7 +87,7 @@ in `/usr/share/bbb-web/WEB-INF/classes/bigbluebutton.properties`
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | `debug` | boolean | `false` | Lowers the plugin's log level to `debug` (logs how many links each slide has and the url of each opened link). |
-| `trustedHostnames` | list of hostnames | `bigbluebutton.com`, `bigbluebutton.org`, `blindsidenetworks.com` | Sites whose links show only their label, without the site. Each entry also covers its subdomains. |
+| `trustedHostnames` | list of hostnames | `bigbluebutton.com`, `bigbluebutton.org`, `blindsidenetworks.com` | Sites whose links show their label and `↗`, without the site. Each entry also covers its subdomains. |
 
 ```yaml
 # /etc/bigbluebutton/bbb-html5.yml

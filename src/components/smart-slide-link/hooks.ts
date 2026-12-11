@@ -74,10 +74,10 @@ export function useSmartSlideLinks(slideText: string | null): SmartSlideLink[] {
 }
 
 /**
- * Returns the hostnames whose links show only their label (the `trustedHostnames` setting,
- * normalized). Absent: the default list. A list: replaces the default, even when empty. Any
- * other value, or settings still loading or unreadable: no trusted hostname, so every button
- * keeps showing the site it opens.
+ * Returns the hostnames whose links show no site, only their label and `↗` (the
+ * `trustedHostnames` setting, normalized). Absent: the default list. A list: replaces the
+ * default, even when empty. Any other value, or settings still loading or unreadable: no
+ * trusted hostname, so every button keeps showing the site it opens.
  */
 export function useTrustedHostnames({ settings, loading, error }: PluginSettingsState): string[] {
   const configured = settings?.trustedHostnames;

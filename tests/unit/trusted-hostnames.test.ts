@@ -61,8 +61,8 @@ describe('isTrustedUrl', () => {
 });
 
 describe('buildToolbarButtonLabel and splitToolbarLinks with trusted hostnames', () => {
-  it('shows only the label for a trusted host and keeps the site for an untrusted one', () => {
-    expect(buildToolbarButtonLabel(link('https://docs.bigbluebutton.org/x', 'Docs'), trusted)).toBe('Docs');
+  it('shows the label and the arrow, without the site, for a trusted host and keeps the site for an untrusted one', () => {
+    expect(buildToolbarButtonLabel(link('https://docs.bigbluebutton.org/x', 'Docs'), trusted)).toBe('Docs ↗');
     expect(buildToolbarButtonLabel(link('https://evilbigbluebutton.com/', 'Evil'), trusted))
       .toBe('Evil ↗ evilbigbluebutton.com');
   });
@@ -70,7 +70,7 @@ describe('buildToolbarButtonLabel and splitToolbarLinks with trusted hostnames',
   it('counts the shorter text of trusted links', () => {
     const links = [
       link('https://bigbluebutton.com/', 'x'.repeat(40)),
-      link('https://docs.bigbluebutton.org/', 'y'.repeat(38)),
+      link('https://docs.bigbluebutton.org/', 'y'.repeat(36)),
     ];
     // With the sites shown, the two texts add up to more than the toolbar budget.
     expect(splitToolbarLinks(links, []).toolbar).toHaveLength(1);
