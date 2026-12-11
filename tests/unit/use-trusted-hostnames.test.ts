@@ -35,13 +35,13 @@ describe('useTrustedHostnames', () => {
     );
   });
 
-  it('reports the entries it ignores once, at debug level', () => {
+  it('reports the entries it ignores once, as a warning', () => {
     const settings = { trustedHostnames: ['example.com', 'https://x.y', 7] };
     const { result, rerender } = render({ loading: false, settings });
     rerender({ loading: false, settings });
     expect(result.current).toEqual(['example.com']);
-    expect(pluginLogger.debug).toHaveBeenCalledTimes(1);
-    expect(pluginLogger.debug).toHaveBeenCalledWith(
+    expect(pluginLogger.warn).toHaveBeenCalledTimes(1);
+    expect(pluginLogger.warn).toHaveBeenCalledWith(
       { logCode: 'smart_slide_link_settings_error', setting: 'trustedHostnames', ignored: 2 },
       'Ignored trustedHostnames entries that are not hostnames',
     );

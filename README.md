@@ -24,10 +24,9 @@ BBB{"links": [
   destination is visible before clicking, except for links to trusted sites (see below).
   The button text is kept to 48 characters: a long site name is shortened from the left
   (`…ify-1234567890.evil.example`), so the domain it belongs to stays visible, and the
-  label gets the room left. The
-  button's tooltip shows the whole label and the url, e.g. `Open docs — open
-  https://example.com/docs in a new tab`, with the url cut short past 200 characters (never
-  inside the scheme and host) and wrapped after `/ ? & =`.
+  label gets the room left. The button's tooltip shows the whole label and the url, e.g.
+  `Open docs — open https://example.com/docs in a new tab`, with the url cut short past 200
+  characters (never inside the scheme and host) and wrapped after `/ ? & =`.
 - Links to a trusted site show their label and the `↗`, without the site. By default
   the trusted sites are `bigbluebutton.com`, `bigbluebutton.org` and `blindsidenetworks.com`
   and their subdomains; the `trustedHostnames` setting changes the list (see below). A
@@ -109,8 +108,8 @@ About `trustedHostnames`:
 - Entries are hostnames: `example.com` means `example.com` and every subdomain of it. An
   entry is compared with whole parts of the link's hostname, so `example.com` never matches
   `evilexample.com` or `example.com.evil.example`. Entries with a scheme, port, path,
-  credentials or a wildcard (`*.example.com`) are ignored and reported in the debug log. A value that is not a list trusts no site and is
-  logged as an error.
+  credentials or a wildcard (`*.example.com`) are ignored and reported in the log as a
+  warning. A value that is not a list trusts no site and is logged as an error.
 - Showing the site is what protects the presenter from a link whose label says one thing and
   whose url goes somewhere else. Only list sites you trust completely: a trusted site with an
   open redirect, user-hosted pages or an unused subdomain could still send the presenter

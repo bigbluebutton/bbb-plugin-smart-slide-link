@@ -103,7 +103,7 @@ export function useTrustedHostnames({ settings, loading, error }: PluginSettings
   const ignored = Array.isArray(configured) ? configured.length - trustedHostnames.length : 0;
   useEffect(() => {
     if (loading || error || ignored === 0) return;
-    pluginLogger.debug(
+    pluginLogger.warn(
       { logCode: LOG_CODES.SETTINGS_ERROR, setting: 'trustedHostnames', ignored },
       'Ignored trustedHostnames entries that are not hostnames',
     );
