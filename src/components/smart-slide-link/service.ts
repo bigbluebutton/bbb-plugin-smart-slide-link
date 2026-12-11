@@ -214,6 +214,43 @@ export function authenticateUrl(url: string, sessionToken: string | undefined): 
   return `${url}${separator}${SESSION_TOKEN_PARAM}=${encodeURIComponent(sessionToken)}`;
 }
 
+// Characters a trusted hostname entry cannot have: it names a host, not a url, a port, a
+// path, credentials or a pattern.
+const INVALID_HOSTNAME_ENTRY_CHARS = /[/\\:@*?#[\]\s]/;
+
+/**
+ * Returns a `trustedHostnames` entry as a hostname in the parser's form (lowercase, punycode,
+ * no trailing dot), or null when it is not a hostname: "example.com." reads as "example.com",
+ * and "*.example.com" or ".example.com" are not hostnames.
+ */
+export function normalizeTrustedHostname(entry: unknown): string | null {
+  if (typeof entry !== 'string') return null;
+  const name = entry.trim().toLowerCase().replace(/\.$/, '');
+  if (!name || name.startsWith('.') || INVALID_HOSTNAME_ENTRY_CHARS.test(name)) return null;
+  try {
+    return new URL(`http://${name}`).hostname.replace(/\.$/, '') || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns the valid entries of a `trustedHostnames` list, normalized. */
+export function normalizeTrustedHostnames(entries: unknown[]): string[] {
+  return entries
+    .map(normalizeTrustedHostname)
+    .filter((hostname): hostname is string => hostname !== null);
+}
+
+/**
+ * Whether the link's host is a trusted hostname or one of its subdomains. It compares whole
+ * labels of the parsed hostname (no port, no credentials, no trailing dot), so
+ * "evilbigbluebutton.com" or "bigbluebutton.com.evil.example" never match "bigbluebutton.com".
+ */
+export function isTrustedUrl(url: string, trustedHostnames: string[]): boolean {
+  const host = new URL(url).hostname.replace(/\.$/, '');
+  return trustedHostnames.some((trusted) => host === trusted || host.endsWith(`.${trusted}`));
+}
+
 export function buildToolbarButtonDataTest(index: number): string {
   return `${TOOLBAR_BUTTON_DATA_TEST_PREFIX}-${index}`;
 }
@@ -225,12 +262,18 @@ export function buildMenuItemDataTest(index: number): string {
 /**
  * Label of a link's toolbar button or menu item: the slide's label followed by the site the
  * link opens. The label is written by whoever authored the slide, possibly in text the
- * presenter cannot see, so the real destination is always shown next to it. `host` is the
- * parser's form of the host, so look-alike international names show as punycode. The text is
- * at most MAX_BUTTON_TEXT_LENGTH characters: a long host is shortened from the left, keeping
- * the domain it belongs to, and the label gets the room left.
+ * presenter cannot see, so the real destination is shown next to it, unless the link's host
+ * is a trusted hostname: then only the site is left out, and the arrow stays, as the only
+ * sign that the button leaves the meeting. `host` is the parser's form of the host, so
+ * look-alike international names show as punycode. The text is at most MAX_BUTTON_TEXT_LENGTH
+ * characters: a long host is shortened from the left, keeping the domain it belongs to, and the
+ * label gets the room left.
  */
-export function buildToolbarButtonLabel({ url, label }: SmartSlideLink): string {
+export function buildToolbarButtonLabel(
+  { url, label }: SmartSlideLink,
+  trustedHostnames: string[],
+): string {
+  if (isTrustedUrl(url, trustedHostnames)) return `${label} ${EXTERNAL_LINK_SEPARATOR}`;
   const host = truncateStart(new URL(url).host, MAX_HOST_LENGTH);
   const separator = ` ${EXTERNAL_LINK_SEPARATOR} `;
   const labelRoom = MAX_BUTTON_TEXT_LENGTH - Array.from(host).length - separator.length;
@@ -243,14 +286,14 @@ export function buildToolbarButtonLabel({ url, label }: SmartSlideLink): string 
  * texts add up to at most MAX_TOOLBAR_TEXT_LENGTH characters (the first link always fits);
  * from the first link that does not fit on, every link goes to the menu, keeping the order.
  */
-export function splitToolbarLinks(links: SmartSlideLink[]): {
+export function splitToolbarLinks(links: SmartSlideLink[], trustedHostnames: string[]): {
   toolbar: SmartSlideLink[];
   menu: SmartSlideLink[];
 } {
   let textLength = 0;
   let fitting = 0;
   while (fitting < links.length && fitting < MAX_TOOLBAR_LINKS) {
-    textLength += Array.from(buildToolbarButtonLabel(links[fitting])).length;
+    textLength += Array.from(buildToolbarButtonLabel(links[fitting], trustedHostnames)).length;
     if (fitting > 0 && textLength > MAX_TOOLBAR_TEXT_LENGTH) break;
     fitting += 1;
   }

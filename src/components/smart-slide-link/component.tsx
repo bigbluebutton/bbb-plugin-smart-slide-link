@@ -7,8 +7,10 @@ import {
   PresentationDropdownOption,
   PresentationToolbarButton,
 } from 'bigbluebutton-html-plugin-sdk';
-import { useDebugSetting, usePluginIntl, useUsageLogging } from '../../commons/hooks';
-import { useCurrentSlideText, useSmartSlideLinks } from './hooks';
+import {
+  useDebugSetting, usePluginIntl, usePluginSettingsState, useUsageLogging,
+} from '../../commons/hooks';
+import { useCurrentSlideText, useSmartSlideLinks, useTrustedHostnames } from './hooks';
 import {
   MENU_ITEM_ICON,
   MORE_LINKS_BUTTON_DATA_TEST,
@@ -31,7 +33,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   const pluginApi: PluginApi = BbbPluginSdk.getPluginApi(pluginUuid);
 
   useUsageLogging(pluginApi);
-  useDebugSetting(pluginApi);
+  const pluginSettings = usePluginSettingsState(pluginApi);
+  useDebugSetting(pluginSettings);
+  const trustedHostnames = useTrustedHostnames(pluginSettings);
   const intl = usePluginIntl(pluginApi);
 
   const slideText = useCurrentSlideText(pluginApi);
@@ -40,10 +44,10 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   useEffect(() => {
     // Only the first links fit on the toolbar; the rest go to the presentation menu. Both
     // lists are always set, so a slide with fewer links clears what the previous one added.
-    const { toolbar, menu } = splitToolbarLinks(links);
+    const { toolbar, menu } = splitToolbarLinks(links, trustedHostnames);
     const toolbarButtons = toolbar.map((link, index) => (
       new PresentationToolbarButton({
-        label: buildToolbarButtonLabel(link),
+        label: buildToolbarButtonLabel(link, trustedHostnames),
         tooltip: buildLinkTooltip(link, intl),
         dataTest: buildToolbarButtonDataTest(index),
         onClick: () => openSmartSlideLink(link),
@@ -51,7 +55,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
       })));
     const menuItems = menu.map((link, index) => (
       new PresentationDropdownOption({
-        label: buildToolbarButtonLabel(link),
+        label: buildToolbarButtonLabel(link, trustedHostnames),
         icon: MENU_ITEM_ICON,
         dataTest: buildMenuItemDataTest(index),
         onClick: () => openSmartSlideLink(link),
@@ -73,7 +77,7 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     }
     pluginApi.setPresentationToolbarItems(toolbarButtons);
     pluginApi.setPresentationDropdownItems(menuItems);
-  }, [links, intl, pluginApi]);
+  }, [links, intl, pluginApi, trustedHostnames]);
 
   return null;
 }

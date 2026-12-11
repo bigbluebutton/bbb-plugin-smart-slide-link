@@ -70,6 +70,20 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await modPage.hasText(e.smartSlideLinkButton(0), link.label, 'should show the third slide\'s link');
   });
 
+  test('should show the label and the arrow of a trusted site, and the site of any other', async () => {
+    const { modPage } = meeting!;
+    const { trusted, untrusted } = SLIDES.trustedSites;
+
+    await goToSlide(modPage, SLIDES.trustedSites.number);
+
+    await expect(modPage.getLocator(e.smartSlideLinkButton(0))).toHaveText(`${trusted.label} ↗`);
+    await expect(modPage.getLocator(e.smartSlideLinkButton(1)))
+      .toHaveText(`${untrusted.label} ↗ ${untrusted.host}`);
+    // The tooltip still tells where the trusted link goes.
+    await modPage.getLocator(e.smartSlideLinkButton(0)).hover();
+    await modPage.hasText(e.tooltip, trusted.host, 'the tooltip should show the trusted url');
+  });
+
   test('should restore the buttons when going back to a slide with links', async () => {
     const { modPage } = meeting!;
 
