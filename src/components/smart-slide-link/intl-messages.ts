@@ -9,11 +9,16 @@ const intlMessages = {
   }, { typed: true }),
   moreLinks: defineMessage<{ count: number }>({
     id: 'smartSlideLink.moreButton.tooltip',
-    description: 'Tooltip of the "+N" toolbar button, and notification shown when it is clicked: '
-      + 'where the links that do not fit on the toolbar are',
-    defaultMessage: '{count, plural, one {# more link is} other {# more links are}} in the presentation '
-      + 'options menu, at the top right of the slide',
+    description: 'Tooltip of the "+N" toolbar button, which opens a floating window with the links '
+      + 'that do not fit on the toolbar',
+    defaultMessage: 'Show {count, plural, one {# more link} other {# more links}}',
   }, { typed: true }),
+  linksWindowLabel: defineMessage({
+    id: 'smartSlideLink.linksWindow.label',
+    description: 'Accessible name of the floating window that lists the links that do not fit on the '
+      + 'toolbar',
+    defaultMessage: 'More links from this slide',
+  }),
 };
 
 export default intlMessages;

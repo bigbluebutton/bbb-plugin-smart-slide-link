@@ -31,6 +31,15 @@ export const SLIDES = [
     'BBB{"links": [{"url": "https://example.net/third-slide",',
     '"label": "Third slide link"}]}',
   ],
+  [
+    'Slide with more links than the toolbar fits',
+    'BBB{"links": [',
+    '{"url": "https://example.com/alpha", "label": "Alpha"},',
+    '{"url": "https://example.com/beta", "label": "Beta"},',
+    '{"url": "https://example.com/gamma", "label": "Gamma"},',
+    '{"url": "https://example.com/delta", "label": "Delta"}',
+    ']}',
+  ],
 ];
 
 const PAGE_WIDTH = 842; // A4 landscape, points

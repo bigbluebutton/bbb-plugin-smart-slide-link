@@ -14,8 +14,9 @@ export const MAX_MARKER_ATTEMPTS = 20;
 export const MAX_JSON_SCAN_LENGTH = 30000;
 export const MAX_LINKS = 10;
 // Links shown as presentation toolbar buttons, and the text they may add up to; the other
-// links go to the presentation menu, so the toolbar does not grow past the slide area and push
-// the slide controls off screen. Sized for a 1280px wide window with the chat panel open.
+// links go to the floating window opened by the "+N" button, so the toolbar does not grow past
+// the slide area and push the slide controls off screen. Sized for a 1280px wide window with
+// the chat panel open.
 export const MAX_TOOLBAR_LINKS = 2;
 export const MAX_TOOLBAR_TEXT_LENGTH = 80;
 export const MAX_LABEL_LENGTH = 40;
@@ -42,10 +43,23 @@ export const LINK_TARGET = '_blank';
 export const LINK_WINDOW_FEATURES = 'noopener,noreferrer';
 
 export const TOOLBAR_BUTTON_DATA_TEST_PREFIX = 'smartSlideLinkButton';
+// The "+N" button that ends the toolbar when some links do not fit on it, and the floating
+// window it opens with those links.
+export const MORE_LINKS_BUTTON_DATA_TEST = 'smartSlideLinkMoreButton';
+export const LINKS_WINDOW_DATA_TEST = 'smartSlideLinkWindow';
+// Frames to wait for the client to draw "+N" after it is registered, to give it the focus back.
+export const MORE_LINKS_BUTTON_FOCUS_MAX_FRAMES = 30;
+// In presentation fullscreen, where the floating window cannot be seen, those links are
+// presentation options menu items instead.
 export const MENU_ITEM_DATA_TEST_PREFIX = 'smartSlideLinkMenuItem';
 export const MENU_ITEM_ICON = 'external';
-// The "+N" button that ends the toolbar when some links are in the presentation menu.
-export const MORE_LINKS_BUTTON_DATA_TEST = 'smartSlideLinkMoreButton';
-export const MORE_LINKS_NOTIFICATION_ICON = 'more';
+export const LINKS_WINDOW_ITEM_DATA_TEST_PREFIX = 'smartSlideLinkWindowItem';
+// Sizes of the floating window, in pixels. They match links-window/styles.css: the window
+// is placed before it renders, so its height is worked out from them.
+export const LINKS_WINDOW_WIDTH = 320;
+export const LINKS_WINDOW_ITEM_HEIGHT = 32;
+export const LINKS_WINDOW_PADDING = 4;
+// Space between the window and the "+N" button.
+export const LINKS_WINDOW_GAP = 8;
 
 export const SESSION_TOKEN_PARAM = 'sessionToken';

@@ -70,6 +70,57 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await modPage.hasText(e.smartSlideLinkButton(0), link.label, 'should show the third slide\'s link');
   });
 
+  test('should list the links that do not fit on the toolbar in a floating window', async () => {
+    const { modPage, context } = meeting!;
+    const { toolbarLinks, windowLinks } = SLIDES.moreLinksThanFit;
+
+    await goToSlide(modPage, SLIDES.moreLinksThanFit.number);
+    await expect(modPage.getLocator(e.smartSlideLinkButtons)).toHaveCount(toolbarLinks.length);
+    await modPage.hasText(e.moreLinksButton, `+${windowLinks.length}`, 'should count the other links');
+
+    await modPage.getLocator(e.moreLinksButton).click();
+    await expect(modPage.getLocator(e.linksWindowItems)).toHaveCount(windowLinks.length);
+    await modPage.hasText(e.linksWindowItem(0), windowLinks[0].label, 'should list the first other link');
+    await modPage.getLocator(e.linksWindowItem(0)).press('Escape');
+    await modPage.wasRemoved(e.linksWindowItems, 'Escape should close the window');
+    await modPage.getLocator(e.moreLinksButton).click();
+    await modPage.getLocator(e.linksWindowItem(0)).press('Tab');
+    await modPage.wasRemoved(e.linksWindowItems, 'Tab should close the window');
+    await expect(modPage.getLocator(e.moreLinksButton)).toBeFocused();
+
+    // A resize closes the window on its own: the focus that was in it goes back to "+N".
+    await modPage.getLocator(e.moreLinksButton).press('Enter');
+    await expect(modPage.getLocator(e.linksWindowItem(0))).toBeFocused();
+    const viewport = modPage.page.viewportSize()!;
+    await modPage.page.setViewportSize({ width: viewport.width - 80, height: viewport.height });
+    await modPage.wasRemoved(e.linksWindowItems, 'a resize should close the window');
+    await expect(modPage.getLocator(e.moreLinksButton)).toBeFocused();
+    await modPage.page.setViewportSize(viewport);
+
+    const [link] = windowLinks;
+    await context.route(link.url, (route) => route.fulfill({ status: 200, body: 'ok' }));
+    await modPage.getLocator(e.moreLinksButton).click();
+    const [newTab] = await Promise.all([
+      context.waitForEvent('page'),
+      modPage.getLocator(e.linksWindowItem(0)).click(),
+    ]);
+    await newTab.waitForURL(link.url);
+    expect(await newTab.evaluate(() => window.opener), 'the new tab should have no opener').toBeNull();
+    await newTab.close();
+    await context.unroute(link.url);
+    await modPage.wasRemoved(e.linksWindowItems, 'opening a link should close the window');
+
+    // The window cannot be seen over the presentation in fullscreen: the presentation options
+    // menu lists those links there.
+    await modPage.getLocator(e.presentationOptionsButton).click();
+    await modPage.getLocator(e.presentationFullscreen).click();
+    await modPage.getLocator(e.presentationOptionsButton).click();
+    await expect(modPage.getLocator(e.smartSlideLinkMenuItems)).toHaveCount(windowLinks.length);
+    await modPage.hasText(e.smartSlideLinkMenuItems, windowLinks[0].label, 'should list the other links in the menu');
+    await modPage.page.keyboard.press('Escape');
+    await modPage.page.evaluate(() => document.exitFullscreen());
+  });
+
   test('should restore the buttons when going back to a slide with links', async () => {
     const { modPage } = meeting!;
 

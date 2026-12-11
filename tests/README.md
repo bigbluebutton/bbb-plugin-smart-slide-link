@@ -25,13 +25,14 @@ Each suite creates a meeting with the `create` API, passing:
 It then joins as a moderator — the presenter, the only role that sees the presentation
 toolbar — and waits until the presentation finishes converting.
 
-The presentation has three slides:
+The presentation has four slides:
 
 | Slide | Content |
 |---|---|
 | 1 | Two http(s) links and one `javascript:` link (must be ignored) |
 | 2 | No links |
 | 3 | The word "BBB" in the prose before the links marker |
+| 4 | Four short links: two fit on the toolbar, two are listed in the `+N` floating window |
 
 To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs`, run
 `node tests/fixtures/generate-presentation.mjs`, and update `SLIDES` in `tests/helpers.ts`.
@@ -42,7 +43,10 @@ To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs
   the link's label; no button for the `javascript:` link.
 - **Behavioral** (`tests/behavioral/test.spec.ts`): a click opens the url in a new tab with no
   `window.opener`; the buttons go away on a slide without links, change to the next slide's
-  links, and come back when returning to the first slide.
+  links, and come back when returning to the first slide; on slide 4, `+2` opens the floating
+  window with the other two links, Escape and Tab close it, a resize of the page closes it with
+  the focus back on `+2`, and opening a link closes it too; in
+  presentation fullscreen the presentation options menu lists those two links.
 
 ### 1 – Install dependencies
 
