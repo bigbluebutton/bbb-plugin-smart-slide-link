@@ -70,7 +70,7 @@ test.describe('Smart Slide Link Plugin - Behavioral', () => {
     await modPage.hasText(e.smartSlideLinkButton(0), link.label, 'should show the third slide\'s link');
   });
 
-  test('should show only the label of a trusted site, and the site of any other', async () => {
+  test('should show the label and the arrow of a trusted site, and the site of any other', async () => {
     const { modPage } = meeting!;
     const { trusted, untrusted } = SLIDES.trustedSites;
 
