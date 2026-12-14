@@ -15,4 +15,6 @@ export const elements = {
   presentationOptionsButton: 'button[data-test="whiteboardOptionsButton"]',
   presentationFullscreen: '[data-test="presentationFullscreen"]',
   smartSlideLinkMenuItems: '[data-test^="smartSlideLinkMenuItem-"]',
+  // The client's tooltips (tippy.js) are added to the page while a button is hovered.
+  tooltip: '[data-tippy-root]',
 };

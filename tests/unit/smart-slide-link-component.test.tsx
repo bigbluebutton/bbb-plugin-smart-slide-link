@@ -7,8 +7,10 @@ import { act, render, screen } from '@testing-library/react';
 import {
   BbbPluginSdk, FloatingWindow, PresentationDropdownOption, PresentationToolbarButton,
 } from 'bigbluebutton-html-plugin-sdk';
-import { usePluginIntl } from '../../src/commons/hooks';
-import { useCurrentSlideText, useSmartSlideLinks } from '../../src/components/smart-slide-link/hooks';
+import { usePluginIntl, usePluginSettingsState } from '../../src/commons/hooks';
+import {
+  useCurrentSlideText, useSmartSlideLinks, useTrustedHostnames,
+} from '../../src/components/smart-slide-link/hooks';
 import SmartSlideLink from '../../src/components/smart-slide-link/component';
 import { MAX_TOOLBAR_LINKS } from '../../src/components/smart-slide-link/constants';
 
@@ -17,10 +19,12 @@ vi.mock('../../src/commons/hooks', () => ({
   useUsageLogging: vi.fn(),
   useDebugSetting: vi.fn(),
   usePluginIntl: vi.fn(),
+  usePluginSettingsState: vi.fn(),
 }));
 vi.mock('../../src/components/smart-slide-link/hooks', () => ({
   useCurrentSlideText: vi.fn(),
   useSmartSlideLinks: vi.fn(),
+  useTrustedHostnames: vi.fn(),
 }));
 
 const setPresentationToolbarItems = vi.fn();
@@ -71,6 +75,8 @@ beforeEach(() => {
   const moreButton = document.createElement('button');
   moreButton.setAttribute('data-test', MORE_LINKS_DATA_TEST);
   document.body.appendChild(moreButton);
+  vi.mocked(usePluginSettingsState).mockReturnValue({ loading: false, settings: {} });
+  vi.mocked(useTrustedHostnames).mockReturnValue([]);
 });
 
 describe('SmartSlideLink', () => {
@@ -397,5 +403,24 @@ describe('SmartSlideLink', () => {
       buttonProps(0).onClick();
       expect(windowOpen).toHaveBeenLastCalledWith('https://first.com', '_blank', 'noopener,noreferrer');
     });
+  });
+});
+
+describe('SmartSlideLink with trusted hostnames', () => {
+  it('shows the label and the arrow, without the site, for trusted links, on the toolbar and in the window', () => {
+    vi.mocked(useTrustedHostnames).mockReturnValue(['bigbluebutton.org']);
+    vi.mocked(useSmartSlideLinks).mockReturnValue([
+      { url: 'https://docs.bigbluebutton.org/x', label: 'Docs' },
+      { url: 'https://example.com/', label: 'Other' },
+      { url: 'https://www.bigbluebutton.org/', label: 'Site' },
+    ]);
+    render(<SmartSlideLink pluginUuid="test-uuid" />);
+
+    expect(buttonProps(0)).toMatchObject({ label: 'Docs ↗' });
+    expect(buttonProps(1)).toMatchObject({ label: 'Other ↗ example.com' });
+
+    clickMoreButton();
+    renderWindowContent();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Site ↗']);
   });
 });

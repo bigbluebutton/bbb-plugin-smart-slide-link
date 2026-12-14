@@ -10,9 +10,11 @@ import {
   PresentationDropdownOption,
   PresentationToolbarButton,
 } from 'bigbluebutton-html-plugin-sdk';
-import { useDebugSetting, usePluginIntl, useUsageLogging } from '../../commons/hooks';
+import {
+  useDebugSetting, usePluginIntl, usePluginSettingsState, useUsageLogging,
+} from '../../commons/hooks';
 import LinksWindow from '../links-window/component';
-import { useCurrentSlideText, useSmartSlideLinks } from './hooks';
+import { useCurrentSlideText, useSmartSlideLinks, useTrustedHostnames } from './hooks';
 import {
   LINKS_WINDOW_DATA_TEST,
   MENU_ITEM_ICON,
@@ -68,7 +70,9 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
   const pluginApi: PluginApi = BbbPluginSdk.getPluginApi(pluginUuid);
 
   useUsageLogging(pluginApi);
-  useDebugSetting(pluginApi);
+  const pluginSettings = usePluginSettingsState(pluginApi);
+  useDebugSetting(pluginSettings);
+  const trustedHostnames = useTrustedHostnames(pluginSettings);
   const intl = usePluginIntl(pluginApi);
 
   const slideText = useCurrentSlideText(pluginApi);
@@ -107,7 +111,8 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     // A new slide's text is still loading: its "+N", if any, comes with it.
     if (!focusReturnPending.current || isWindowOpen || slideText === null) return undefined;
     focusReturnPending.current = false;
-    if (splitToolbarLinks(links).overflow.length === 0 || inFullscreen) return undefined;
+    const { overflow } = splitToolbarLinks(links, trustedHostnames);
+    if (overflow.length === 0 || inFullscreen) return undefined;
     // The client draws "+N" a few frames after it is registered. The focus moves only if it is
     // still where the window left it.
     let frame = 0;
@@ -123,15 +128,15 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     };
     focusMoreLinksButton();
     return () => cancelAnimationFrame(frame);
-  }, [isWindowOpen, slideText, links, inFullscreen]);
+  }, [isWindowOpen, slideText, links, inFullscreen, trustedHostnames]);
 
   useEffect(() => {
     // Only the first links fit on the toolbar; the rest are listed in the floating window
     // opened by the "+N" button.
-    const { toolbar, overflow } = splitToolbarLinks(links);
+    const { toolbar, overflow } = splitToolbarLinks(links, trustedHostnames);
     const toolbarButtons = toolbar.map((link, index) => (
       new PresentationToolbarButton({
-        label: buildToolbarButtonLabel(link),
+        label: buildToolbarButtonLabel(link, trustedHostnames),
         tooltip: buildLinkTooltip(link, intl),
         dataTest: buildToolbarButtonDataTest(index),
         onClick: () => openSmartSlideLink(link),
@@ -156,15 +161,15 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
     // Otherwise the menu is kept empty (earlier versions always listed them there).
     pluginApi.setPresentationDropdownItems(inFullscreen ? overflow.map((link, index) => (
       new PresentationDropdownOption({
-        label: buildToolbarButtonLabel(link),
+        label: buildToolbarButtonLabel(link, trustedHostnames),
         icon: MENU_ITEM_ICON,
         dataTest: buildMenuItemDataTest(index),
         onClick: () => openSmartSlideLink(link),
       }))) : []);
-  }, [links, intl, pluginApi, inFullscreen]);
+  }, [links, intl, pluginApi, inFullscreen, trustedHostnames]);
 
   useEffect(() => {
-    const { overflow } = splitToolbarLinks(links);
+    const { overflow } = splitToolbarLinks(links, trustedHostnames);
     if (!isWindowOpen || overflow.length === 0 || inFullscreen) {
       pluginApi.setFloatingWindows([]);
       return undefined;
@@ -193,12 +198,18 @@ function SmartSlideLink({ pluginUuid }: SmartSlideLinkProps): React.ReactElement
         // which is the right edge of the page in a right-to-left language: pin it to the top left.
         Object.assign(element.style, { top: '0', left: '0' });
         const root = ReactDOM.createRoot(element);
-        root.render(<LinksWindow links={overflow} intl={intl} onClose={closeWindow} />);
+        root.render(<LinksWindow
+          links={overflow}
+          trustedHostnames={trustedHostnames}
+          intl={intl}
+          onClose={closeWindow}
+        />);
         return root;
       },
     })]);
     return () => pluginApi.setFloatingWindows([]);
-  }, [isWindowOpen, links, intl, pluginApi, closeWindow, closeOnItsOwn, inFullscreen]);
+  }, [isWindowOpen, links, intl, pluginApi, closeWindow, closeOnItsOwn, inFullscreen,
+    trustedHostnames]);
 
   return null;
 }

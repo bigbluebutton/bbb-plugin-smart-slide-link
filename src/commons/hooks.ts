@@ -8,7 +8,7 @@ import {
   LOG_LEVEL_DEBUG,
   LOG_LEVEL_DEFAULT,
 } from './constants';
-import { PluginSettings } from './types';
+import { PluginSettings, PluginSettingsState } from './types';
 
 /**
  * Emits the mandatory usage logs. The plugin has no user-triggered start: it begins scanning
@@ -29,13 +29,18 @@ export function useUsageLogging(pluginApi: PluginApi): void {
   }, [pluginApi]);
 }
 
-/**
- * Applies the `debug` setting to the logger level. It is the plugin's only setting and no
- * component reads its value, so it is applied here instead of through a settings context.
- */
-export function useDebugSetting(pluginApi: PluginApi): void {
+/** Reads the plugin settings (one subscription, shared by every setting). */
+export function usePluginSettingsState(pluginApi: PluginApi): PluginSettingsState {
   const { data, loading, error } = pluginApi.usePluginSettings?.() ?? { loading: true };
-  const debug = (data as PluginSettings | undefined)?.debug === true;
+  return { settings: data as PluginSettings | undefined, loading: loading === true, error };
+}
+
+/**
+ * Applies the `debug` setting to the logger level. No component reads its value, so it is
+ * applied here instead of through a settings context.
+ */
+export function useDebugSetting({ settings, loading, error }: PluginSettingsState): void {
+  const debug = settings?.debug === true;
 
   useEffect(() => {
     if (!error) return;

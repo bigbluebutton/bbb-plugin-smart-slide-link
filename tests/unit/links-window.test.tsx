@@ -13,8 +13,8 @@ const links = [
   { url: 'https://c.example/', label: 'Gamma' },
 ];
 const onClose = vi.fn();
-const renderWindow = (intl = null) => render(
-  <LinksWindow links={links} intl={intl} onClose={onClose} />,
+const renderWindow = (intl = null, trustedHostnames: string[] = []) => render(
+  <LinksWindow links={links} trustedHostnames={trustedHostnames} intl={intl} onClose={onClose} />,
 );
 const items = () => screen.getAllByRole('menuitem');
 
@@ -34,6 +34,14 @@ describe('LinksWindow', () => {
       .toBe(' ↗ a.example');
     expect(items()[0].getAttribute('title')?.replace(/\u200B/g, ''))
       .toBe('Alpha — open https://a.example/ in a new tab');
+  });
+
+  it('shows a trusted link as its label and the arrow, with the arrow in the part that never shrinks', () => {
+    renderWindow(null, ['b.example']);
+    expect(items().map((item) => item.textContent)).toEqual([
+      'Alpha ↗ a.example', 'Beta ↗', 'Gamma ↗ c.example',
+    ]);
+    expect(items()[1].querySelector('.smart-slide-link-window__site')?.textContent).toBe(' ↗');
   });
 
   it('moves the focus to the first link when it opens', () => {

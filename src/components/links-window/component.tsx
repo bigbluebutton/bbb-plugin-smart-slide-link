@@ -15,7 +15,9 @@ import './styles.css';
  * The links that do not fit on the presentation toolbar, as a menu that opens above the "+N"
  * button. It is rendered by the client in a floating window; the plugin opens and closes it.
  */
-function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactElement {
+function LinksWindow({
+  links, trustedHostnames, intl, onClose,
+}: LinksWindowProps): React.ReactElement {
   const menuRef = useRef<HTMLUListElement>(null);
   const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
 
@@ -85,7 +87,7 @@ function LinksWindow({ links, intl, onClose }: LinksWindowProps): React.ReactEle
       onKeyDown={moveFocus}
     >
       {links.map((link, index) => {
-        const { label, site } = buildToolbarButtonLabelParts(link);
+        const { label, site } = buildToolbarButtonLabelParts(link, trustedHostnames);
         // A slide can list the same link twice, and the list does not change while it is open.
         return (
           // eslint-disable-next-line react/no-array-index-key

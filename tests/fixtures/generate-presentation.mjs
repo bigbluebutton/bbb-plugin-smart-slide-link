@@ -32,6 +32,13 @@ export const SLIDES = [
     '"label": "Third slide link"}]}',
   ],
   [
+    'Links to a trusted site and to a look-alike',
+    'BBB{"links": [',
+    '{"url": "https://docs.bigbluebutton.org/x", "label": "Docs"},',
+    '{"url": "https://evilbigbluebutton.com/", "label": "Look alike"}',
+    ']}',
+  ],
+  [
     'Slide with more links than the toolbar fits',
     'BBB{"links": [',
     '{"url": "https://example.com/alpha", "label": "Alpha"},',

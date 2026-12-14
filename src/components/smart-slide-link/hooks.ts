@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PluginApi, pluginLogger } from 'bigbluebutton-html-plugin-sdk';
 import { LOG_CODES } from '../../commons/constants';
-import { MAX_SLIDE_TEXT_LENGTH } from './constants';
-import { authenticateUrl, extractSmartSlideLinks } from './service';
+import { PluginSettingsState } from '../../commons/types';
+import { DEFAULT_TRUSTED_HOSTNAMES, MAX_SLIDE_TEXT_LENGTH } from './constants';
+import { authenticateUrl, extractSmartSlideLinks, normalizeTrustedHostnames } from './service';
 import { SmartSlideLink } from './types';
 
 /**
@@ -70,4 +71,43 @@ export function useSmartSlideLinks(slideText: string | null): SmartSlideLink[] {
   }, [links]);
 
   return links;
+}
+
+/**
+ * Returns the hostnames whose links show no site, only their label and `↗` (the
+ * `trustedHostnames` setting, normalized). Absent: the default list. A list: replaces the
+ * default, even when empty. Any other value, or settings still loading or unreadable: no
+ * trusted hostname, so every button keeps showing the site it opens.
+ */
+export function useTrustedHostnames({ settings, loading, error }: PluginSettingsState): string[] {
+  const configured = settings?.trustedHostnames;
+  const isInvalid = !loading && !error && configured !== undefined && !Array.isArray(configured);
+  // The settings arrive as a new object on every update: compare the value, not the object.
+  // An absent setting keys as undefined and `null` as "null", so the two never collide.
+  const configuredKey = JSON.stringify(configured);
+
+  const trustedHostnames = useMemo(() => {
+    if (loading || error) return [];
+    if (configured === undefined) return normalizeTrustedHostnames(DEFAULT_TRUSTED_HOSTNAMES);
+    return Array.isArray(configured) ? normalizeTrustedHostnames(configured) : [];
+  }, [loading, error, configuredKey]);
+
+  useEffect(() => {
+    if (!isInvalid) return;
+    pluginLogger.error(
+      { logCode: LOG_CODES.SETTINGS_ERROR, setting: 'trustedHostnames' },
+      'The trustedHostnames setting is not a list; no hostname is trusted',
+    );
+  }, [isInvalid]);
+
+  const ignored = Array.isArray(configured) ? configured.length - trustedHostnames.length : 0;
+  useEffect(() => {
+    if (loading || error || ignored === 0) return;
+    pluginLogger.warn(
+      { logCode: LOG_CODES.SETTINGS_ERROR, setting: 'trustedHostnames', ignored },
+      'Ignored trustedHostnames entries that are not hostnames',
+    );
+  }, [loading, error, configuredKey, ignored]);
+
+  return trustedHostnames;
 }
