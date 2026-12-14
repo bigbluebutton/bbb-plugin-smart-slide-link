@@ -38,6 +38,18 @@ export const SLIDES = {
     trusted: { label: 'Docs', host: 'docs.bigbluebutton.org' },
     untrusted: { label: 'Look alike', host: 'evilbigbluebutton.com' },
   },
+  // Two links fit on the toolbar; the other two are listed in the floating window (slide 5).
+  moreLinksThanFit: {
+    number: 5,
+    toolbarLinks: [
+      { label: 'Alpha', url: 'https://example.com/alpha' },
+      { label: 'Beta', url: 'https://example.com/beta' },
+    ],
+    windowLinks: [
+      { label: 'Gamma', url: 'https://example.com/gamma' },
+      { label: 'Delta', url: 'https://example.com/delta' },
+    ],
+  },
 };
 
 export const ISOLATED = process.env.TEST_MEETINGS === 'isolated';

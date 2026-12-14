@@ -1,4 +1,5 @@
 {
   "smartSlideLink.button.tooltip": "{label} — open {url} in a new tab",
-  "smartSlideLink.moreButton.tooltip": "{count, plural, one {# more link is} other {# more links are}} in the presentation options menu, at the top right of the slide"
+  "smartSlideLink.moreButton.tooltip": "Show {count, plural, one {# more link} other {# more links}}",
+  "smartSlideLink.linksWindow.label": "More links from this slide"
 }

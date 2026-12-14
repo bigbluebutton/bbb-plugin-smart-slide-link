@@ -29,21 +29,26 @@ BBB{"links": [
   characters (never inside the scheme and host) and wrapped after `/ ? & =`.
 - Links to a trusted site show their label and the `↗`, without the site. By default
   the trusted sites are `bigbluebutton.com`, `bigbluebutton.org` and `blindsidenetworks.com`
-  and their subdomains; the `trustedHostnames` setting changes the list (see below). A
-  toolbar button's tooltip still shows the full url, but the entries in the presentation's
-  options menu have no tooltip, so a trusted link listed there shows no destination.
-- A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add
-  up to at most 80 characters (the first link is always a button); the others are listed,
-  in the same form and order, in the presentation's options menu, and a `+N` button at the
-  end of the toolbar says how many there are and where (its tooltip, and a notification
-  when it is clicked). This keeps the slide controls on screen in a 1280px wide window with
-  the chat panel open; in narrower windows two long buttons can still push them off screen.
+  and their subdomains; the `trustedHostnames` setting changes the list (see below). The
+  tooltip of a toolbar button or of a link in the window still shows the full url, but the
+  entries in the presentation's options menu (presentation fullscreen) have no tooltip, so a
+  trusted link listed there shows no destination.
+- A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add up
+  to at most 80 characters (the first link is always a button). A `+N` button ends the
+  toolbar and opens a small window, above it, that lists the others in the same form and
+  order; the window closes with Escape, Tab, a click outside it, a click on a link, a slide
+  change or a resize of the page. A long label is cut short in the window, never the `↗` and
+  the site after it. In presentation fullscreen
+  the window would be hidden behind the presentation, so there the `+N` button is not shown
+  and the other links are listed in the presentation options menu instead. This keeps the
+  slide controls on screen in a 1280px wide window with the chat panel open; in narrower
+  windows two long buttons can still push them off screen.
 - Labels longer than 40 characters are cut short. Invisible, control and text-direction
   characters are removed from labels, and so are arrows and dashes, so a label cannot
   imitate the `↗ site` part of the button or the `— open url` part of its tooltip.
 - Links open with `noopener,noreferrer`, so the opened page has no access to the meeting.
 - Only the presenter's client reads the slide text, so only the presenter sees the buttons
-  and the menu entries.
+  and the window.
 - Slide text is read the way BigBlueButton extracts it (pdftotext), so the JSON must use
   plain straight quotes (`"`). Office apps that auto-replace them with typographic quotes
   (`“ ”`) produce text the plugin cannot parse.

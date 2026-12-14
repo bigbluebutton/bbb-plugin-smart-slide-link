@@ -25,7 +25,7 @@ Each suite creates a meeting with the `create` API, passing:
 It then joins as a moderator — the presenter, the only role that sees the presentation
 toolbar — and waits until the presentation finishes converting.
 
-The presentation has four slides:
+The presentation has five slides:
 
 | Slide | Content |
 |---|---|
@@ -33,6 +33,7 @@ The presentation has four slides:
 | 2 | No links |
 | 3 | The word "BBB" in the prose before the links marker |
 | 4 | A link to a trusted site (`docs.bigbluebutton.org`) and one to a look-alike (`evilbigbluebutton.com`) |
+| 5 | Four short links: two fit on the toolbar, two are listed in the `+N` floating window |
 
 To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs`, run
 `node tests/fixtures/generate-presentation.mjs`, and update `SLIDES` in `tests/helpers.ts`.
@@ -47,6 +48,10 @@ To change the slides, edit `SLIDES` in `tests/fixtures/generate-presentation.mjs
   `label ↗` (its tooltip still shows the url) and the look-alike shows `label ↗ site`.
   This needs the server's default list: a `trustedHostnames` setting in its `bbb-html5.yml`
   replaces it.
+  On slide 5, `+2` opens the floating
+  window with the other two links, Escape and Tab close it, a resize of the page closes it with
+  the focus back on `+2`, and opening a link closes it too; in
+  presentation fullscreen the presentation options menu lists those two links.
 
 ### 1 – Install dependencies
 
