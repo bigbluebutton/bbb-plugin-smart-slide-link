@@ -7,4 +7,6 @@ export const elements = {
   // buildToolbarButtonDataTest() in src/components/smart-slide-link/service.ts.
   smartSlideLinkButtons: 'button[data-test^="smartSlideLinkButton-"]',
   smartSlideLinkButton: (index: number) => `button[data-test="smartSlideLinkButton-${index}"]`,
+  // The client's tooltips (tippy.js) are added to the page while a button is hovered.
+  tooltip: '[data-tippy-root]',
 };

@@ -21,12 +21,17 @@ BBB{"links": [
   (`https://user@host/`) or longer than 2048 characters.
 - Each button shows the link's label followed by the site it opens, e.g. `Open docs ↗
   example.com`. Slide text can hold links the presenter cannot see on the slide, so the
-  destination is always visible before clicking. The button text is kept to 48
-  characters: a long site name is shortened from the left (`…ify-1234567890.evil.example`),
-  so the domain it belongs to stays visible, and the label gets the room left. The
-  button's tooltip shows the whole label and the url, e.g. `Open docs — open
-  https://example.com/docs in a new tab`, with the url cut short past 200 characters (never
-  inside the scheme and host) and wrapped after `/ ? & =`.
+  destination is visible before clicking, except for links to trusted sites (see below).
+  The button text is kept to 48 characters: a long site name is shortened from the left
+  (`…ify-1234567890.evil.example`), so the domain it belongs to stays visible, and the
+  label gets the room left. The button's tooltip shows the whole label and the url, e.g.
+  `Open docs — open https://example.com/docs in a new tab`, with the url cut short past 200
+  characters (never inside the scheme and host) and wrapped after `/ ? & =`.
+- Links to a trusted site show their label and the `↗`, without the site. By default
+  the trusted sites are `bigbluebutton.com`, `bigbluebutton.org` and `blindsidenetworks.com`
+  and their subdomains; the `trustedHostnames` setting changes the list (see below). A
+  toolbar button's tooltip still shows the full url, but the entries in the presentation's
+  options menu have no tooltip, so a trusted link listed there shows no destination.
 - A slide shows at most 10 links. Up to 2 are toolbar buttons, as long as their texts add
   up to at most 80 characters (the first link is always a button); the others are listed,
   in the same form and order, in the presentation's options menu, and a `+N` button at the
@@ -81,6 +86,7 @@ in `/usr/share/bbb-web/WEB-INF/classes/bigbluebutton.properties`
 | Setting | Type | Default | Description |
 |---|---|---|---|
 | `debug` | boolean | `false` | Lowers the plugin's log level to `debug` (logs how many links each slide has and the url of each opened link). |
+| `trustedHostnames` | list of hostnames | `bigbluebutton.com`, `bigbluebutton.org`, `blindsidenetworks.com` | Sites whose links show their label and `↗`, without the site. Each entry also covers its subdomains. |
 
 ```yaml
 # /etc/bigbluebutton/bbb-html5.yml
@@ -89,7 +95,30 @@ public:
     - name: BbbPluginSmartSlideLink
       settings:
         debug: false
+        trustedHostnames:
+          - bigbluebutton.com
+          - bigbluebutton.org
+          - blindsidenetworks.com
 ```
+
+About `trustedHostnames`:
+
+- A configured list **replaces** the default one; it is not added to it. An empty list
+  (`trustedHostnames: []`) trusts no site, so every button shows the site it opens.
+- Entries are hostnames: `example.com` means `example.com` and every subdomain of it. An
+  entry is compared with whole parts of the link's hostname, so `example.com` never matches
+  `evilexample.com` or `example.com.evil.example`. Entries with a scheme, port, path,
+  credentials or a wildcard (`*.example.com`) are ignored and reported in the log as a
+  warning. A value that is not a list trusts no site and is logged as an error.
+- Showing the site is what protects the presenter from a link whose label says one thing and
+  whose url goes somewhere else. Only list sites you trust completely: a trusted site with an
+  open redirect, user-hosted pages or an unused subdomain could still send the presenter
+  elsewhere while the button shows only the slide author's label. A trusted link listed in
+  the presentation's options menu shows no destination at all before the click, since menu
+  entries have no tooltip.
+- BigBlueButton reads `bbb-html5.yml` when `bbb-apps-akka` starts, and each meeting keeps the
+  settings it was created with: restart `bbb-apps-akka` after a change, and it applies to the
+  meetings created from then on.
 
 ## Translations
 

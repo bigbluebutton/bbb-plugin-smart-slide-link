@@ -29,6 +29,10 @@ export const LABEL_ELLIPSIS = '…';
 // Shown between a button's label and the site it opens, to mark it as an external link.
 export const EXTERNAL_LINK_SEPARATOR = '↗';
 
+// Sites whose links show their label and `↗`, without the site: the default of the
+// `trustedHostnames` setting. Each entry also covers its subdomains.
+export const DEFAULT_TRUSTED_HOSTNAMES = ['bigbluebutton.com', 'bigbluebutton.org', 'blindsidenetworks.com'];
+
 // A link button's tooltip shows "<label> — open <url> in a new tab". The url is shortened to
 // MAX_TOOLTIP_URL_LENGTH characters (never cutting the scheme and host), and a zero-width
 // space is added after each URL_BREAK_AFTER character: the client's tooltip only wraps lines

@@ -31,6 +31,13 @@ export const SLIDES = [
     'BBB{"links": [{"url": "https://example.net/third-slide",',
     '"label": "Third slide link"}]}',
   ],
+  [
+    'Links to a trusted site and to a look-alike',
+    'BBB{"links": [',
+    '{"url": "https://docs.bigbluebutton.org/x", "label": "Docs"},',
+    '{"url": "https://evilbigbluebutton.com/", "label": "Look alike"}',
+    ']}',
+  ],
 ];
 
 const PAGE_WIDTH = 842; // A4 landscape, points

@@ -103,18 +103,18 @@ describe('buildToolbarButtonDataTest', () => {
 
 describe('buildToolbarButtonLabel', () => {
   it('shows the site the link opens next to the label', () => {
-    expect(buildToolbarButtonLabel({ url: 'https://example.com/docs?x=1', label: 'Open docs' }))
+    expect(buildToolbarButtonLabel({ url: 'https://example.com/docs?x=1', label: 'Open docs' }, []))
       .toBe('Open docs ↗ example.com');
   });
 
   it('includes a non-default port', () => {
-    expect(buildToolbarButtonLabel({ url: 'http://localhost:8080/', label: 'Admin' }))
+    expect(buildToolbarButtonLabel({ url: 'http://localhost:8080/', label: 'Admin' }, []))
       .toBe('Admin ↗ localhost:8080');
   });
 
   it('shows a look-alike international host name as punycode', () => {
     // The first letter is a Cyrillic "а", not a Latin "a".
-    expect(buildToolbarButtonLabel({ url: new URL('https://аpple.com/').href, label: 'Apple' }))
+    expect(buildToolbarButtonLabel({ url: new URL('https://аpple.com/').href, label: 'Apple' }, []))
       .toBe('Apple ↗ xn--pple-43d.com');
   });
 
@@ -122,13 +122,13 @@ describe('buildToolbarButtonLabel', () => {
     const text = buildToolbarButtonLabel({
       url: 'https://secure-login.paypal.com.account-verify-1234567890.evil.example/',
       label: 'Open your PayPal account settings now',
-    });
+    }, []);
     expect(Array.from(text).length).toBeLessThanOrEqual(MAX_BUTTON_TEXT_LENGTH);
     expect(text).toBe('Open your PayPal… ↗ …ify-1234567890.evil.example');
   });
 
   it('shortens a long host from the left, keeping the domain it belongs to', () => {
-    const text = buildToolbarButtonLabel({ url: `https://${'a'.repeat(60)}.evil.example/`, label: 'Docs' });
+    const text = buildToolbarButtonLabel({ url: `https://${'a'.repeat(60)}.evil.example/`, label: 'Docs' }, []);
     const host = text.split(' ↗ ')[1];
     expect(Array.from(host)).toHaveLength(MAX_HOST_LENGTH);
     expect(host.startsWith('…')).toBe(true);
@@ -137,18 +137,18 @@ describe('buildToolbarButtonLabel', () => {
 
   it('keeps a full-length label when the host is short', () => {
     const label = 'x'.repeat(40);
-    expect(buildToolbarButtonLabel({ url: 'https://a.co/', label })).toBe(`${label} ↗ a.co`);
+    expect(buildToolbarButtonLabel({ url: 'https://a.co/', label }, [])).toBe(`${label} ↗ a.co`);
   });
 });
 
 describe('splitToolbarLinks', () => {
   const link = (label: string, host = 'a.co') => ({ url: `https://${host}/`, label });
   const textLength = (links: { url: string, label: string }[]) => links
-    .reduce((total, l) => total + Array.from(buildToolbarButtonLabel(l)).length, 0);
+    .reduce((total, l) => total + Array.from(buildToolbarButtonLabel(l, [])).length, 0);
 
   it(`puts at most ${MAX_TOOLBAR_LINKS} links on the toolbar and the rest in the menu, in order`, () => {
     const links = ['A', 'B', 'C', 'D'].map((label) => link(label));
-    expect(splitToolbarLinks(links)).toEqual({
+    expect(splitToolbarLinks(links, [])).toEqual({
       toolbar: links.slice(0, MAX_TOOLBAR_LINKS),
       menu: links.slice(MAX_TOOLBAR_LINKS),
     });
@@ -159,7 +159,7 @@ describe('splitToolbarLinks', () => {
       link('Course materials and readings', 'course.example'),
       link('Submit your assignment', 'forms.example'),
     ];
-    const { toolbar, menu } = splitToolbarLinks(links);
+    const { toolbar, menu } = splitToolbarLinks(links, []);
     expect(toolbar).toEqual([links[0]]);
     expect(menu).toEqual([links[1]]);
     expect(textLength(toolbar)).toBeLessThanOrEqual(MAX_TOOLBAR_TEXT_LENGTH);
@@ -167,16 +167,17 @@ describe('splitToolbarLinks', () => {
 
   it('always shows the first link on the toolbar, whatever its length', () => {
     const links = [link('x'.repeat(40), `${'h'.repeat(40)}.example`)];
-    expect(splitToolbarLinks(links)).toEqual({ toolbar: links, menu: [] });
+    expect(splitToolbarLinks(links, [])).toEqual({ toolbar: links, menu: [] });
   });
 
   it('keeps the slide order: once a link goes to the menu, the following ones do too', () => {
     const links = [link('x'.repeat(40)), link('y'.repeat(40)), link('S')];
-    expect(splitToolbarLinks(links)).toEqual({ toolbar: [links[0]], menu: [links[1], links[2]] });
+    expect(splitToolbarLinks(links, []))
+      .toEqual({ toolbar: [links[0]], menu: [links[1], links[2]] });
   });
 
   it('returns two empty lists when there are no links', () => {
-    expect(splitToolbarLinks([])).toEqual({ toolbar: [], menu: [] });
+    expect(splitToolbarLinks([], [])).toEqual({ toolbar: [], menu: [] });
   });
 });
 
